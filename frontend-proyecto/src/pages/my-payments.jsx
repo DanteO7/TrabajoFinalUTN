@@ -4,6 +4,7 @@ import { FaChevronLeft, FaChevronRight } from "react-icons/fa";
 import MainLayout from "../layouts/main-layout";
 import Loading from "../components/loading";
 import PaymentCard from "../components/payments/payment-card";
+import SearchInput from "../components/inputs/search-input";
 import PaymentDataModal from "../components/payments/payment-data-modal";
 import {
   createMercadoPagoTenantPayment,
@@ -18,6 +19,7 @@ import BlackButton from "../components/buttons/black-button";
 import { useAuthStore } from "../store/auth-store";
 import { useTranslation } from "react-i18next";
 import { formatMonthYear } from "../utils/formatting";
+import useDebouncedValue from "../hooks/useDebouncedValue";
 
 export default function MyPayments() {
   const { t } = useTranslation();
@@ -30,6 +32,8 @@ export default function MyPayments() {
 
   const [openModal, setOpenModal] = useState(false);
   const [selectedTenant, setSelectedTenant] = useState(null);
+  const [paymentSearchInput, setPaymentSearchInput] = useState("");
+  const paymentSearch = useDebouncedValue(paymentSearchInput.trim());
 
   const [showInactive, setShowInactive] = useState(false);
   const monthDate = new Date(selectedYear, selectedMonth - 1, 1);
@@ -40,8 +44,13 @@ export default function MyPayments() {
     isLoading,
     isError,
   } = useQuery({
-    queryKey: ["myPayments", selectedYear, selectedMonth],
-    queryFn: () => getMyPayments(selectedYear, selectedMonth),
+    queryKey: ["myPayments", selectedYear, selectedMonth, paymentSearch],
+    queryFn: () => getMyPayments(selectedYear, selectedMonth, paymentSearch),
+    placeholderData: (previousPayments, previousQuery) =>
+      previousQuery?.queryKey[1] === selectedYear &&
+      previousQuery?.queryKey[2] === selectedMonth
+        ? previousPayments
+        : undefined,
   });
 
   const { data: turnoFacilPaymentData } = useQuery({
@@ -193,6 +202,13 @@ export default function MyPayments() {
                   </p>
                 </div>
 
+                <SearchInput
+                  className="mt-6"
+                  value={paymentSearchInput}
+                  onChange={setPaymentSearchInput}
+                  placeholder={t("payments.searchByPayer")}
+                />
+
                 <div className="grid gap-6 mt-8 sm:grid-cols-2 xl:grid-cols-3">
                   {myPayments.length > 0 ? (
                     myPayments.map((p) => (
@@ -200,7 +216,9 @@ export default function MyPayments() {
                     ))
                   ) : (
                     <div className="sm:col-span-2 xl:col-span-3 text-center py-12 text-gray-500">
-                      {t("myPayments.empty", { monthYear })}
+                      {paymentSearch
+                        ? t("payments.noSearchResults")
+                        : t("myPayments.empty", { monthYear })}
                     </div>
                   )}
                 </div>

@@ -17,14 +17,22 @@ namespace backend_proyecto.Controllers
         private readonly IUserServices _userServices;
         private readonly AuthServices _authServices;
         private readonly IMapper _mapper;
+        private readonly TenantSubscriptionService _tenantSubscriptionService;
 
-        public TenantController(TenantServices tenantServices, IUserServices userServices, AuthServices authServices, IMapper mapper, PermissionServices permissionServices)
+        public TenantController(
+            TenantServices tenantServices,
+            IUserServices userServices,
+            AuthServices authServices,
+            IMapper mapper,
+            PermissionServices permissionServices,
+            TenantSubscriptionService tenantSubscriptionService)
         {
             _tenantServices = tenantServices;
             _userServices = userServices;
             _authServices = authServices;
             _mapper = mapper;
             _permissionServices = permissionServices;
+            _tenantSubscriptionService = tenantSubscriptionService;
         }
 
         [HttpGet]
@@ -213,6 +221,36 @@ namespace backend_proyecto.Controllers
                 var ownerUserId = int.Parse(User.FindFirst("id")?.Value!);
                 var tenant = await _tenantServices.UpdateOne(id, ownerUserId, dto);
                 return Ok(tenant);
+            }
+            catch (HttpResponseError ex)
+            {
+                return StatusCode((int)ex.StatusCode, ex.Message);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode((int)HttpStatusCode.InternalServerError, ex.Message);
+            }
+        }
+
+        [HttpPut("{id}/plan")]
+        [Authorize]
+        [ProducesResponseType(typeof(ResponseTenantPlanDTO), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(HttpMessage), StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(HttpMessage), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(HttpMessage), StatusCodes.Status500InternalServerError)]
+        public async Task<ActionResult<ResponseTenantPlanDTO>> ChangePlan(
+            int id,
+            [FromBody] ChangeTenantPlanDTO dto)
+        {
+            try
+            {
+                var userId = int.Parse(User.FindFirst("id")!.Value);
+                var plan = await _tenantSubscriptionService.ChangePlanAsync(
+                    id,
+                    dto.TenantPlanId,
+                    userId);
+
+                return Ok(_mapper.Map<ResponseTenantPlanDTO>(plan));
             }
             catch (HttpResponseError ex)
             {

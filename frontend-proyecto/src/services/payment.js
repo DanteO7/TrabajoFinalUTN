@@ -1,10 +1,14 @@
 import { request } from "./api";
 
-export const getMyPayments = (year, month) =>
-  request("get", `/payments/my-payments?year=${year}&month=${month}`);
+export const getMyPayments = (year, month, search) =>
+  request("get", "/payments/my-payments", null, { year, month, search });
 
-export const getTenantPayments = (tenantId, year, month) =>
-  request("get", `/payments/tenant/${tenantId}?year=${year}&month=${month}`);
+export const getTenantPayments = (tenantId, year, month, search) =>
+  request("get", `/payments/tenant/${tenantId}`, null, {
+    year,
+    month,
+    search,
+  });
 
 export const createPayment = (data) => request("post", "/payments", data);
 
@@ -13,13 +17,15 @@ export const updatePayment = (id, data) =>
 
 export const deletePayment = (id) => request("delete", `/payments/${id}`);
 
-export const getTenantPaymentsForAdmin = (year, month) =>
-  request("get", `/payments/admin/tenants?year=${year}&month=${month}`);
+export const getTenantPaymentsForAdmin = (year, month, search) =>
+  request("get", "/payments/admin/tenants", null, { year, month, search });
 
-export const getMyPaymentsByTenant = (tenantId, year, month) =>
+export const getMyPaymentsByTenant = (tenantId, year, month, search) =>
   request(
     "get",
-    `/payments/my-payments/${tenantId}?year=${year}&month=${month}`,
+    `/payments/my-payments/${tenantId}`,
+    null,
+    { year, month, search },
   );
 
 export const getMyTenantPaymentStatus = (tenantId) =>

@@ -38,7 +38,8 @@ namespace backend_proyecto.Controllers
             StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<List<ResponsePaymentDTO>>> GetMyPayments(
             [FromQuery] int year,
-            [FromQuery] int month)
+            [FromQuery] int month,
+            [FromQuery] string? search)
         {
             try
             {
@@ -48,7 +49,8 @@ namespace backend_proyecto.Controllers
                     await _paymentServices.GetAllByIdUser(
                         userId,
                         year,
-                        month
+                        month,
+                        search
                     );
 
                 return Ok(payments);
@@ -93,7 +95,8 @@ namespace backend_proyecto.Controllers
         public async Task<ActionResult<List<ResponsePaymentDTO>>> GetByTenant(
             int tenantId,
             [FromQuery] int year,
-            [FromQuery] int month)
+            [FromQuery] int month,
+            [FromQuery] string? search)
         {
             try
             {
@@ -105,7 +108,8 @@ namespace backend_proyecto.Controllers
                         tenantId,
                         userId,
                         year,
-                        month
+                        month,
+                        search
                     );
 
                 return Ok(payments);
@@ -146,7 +150,8 @@ namespace backend_proyecto.Controllers
             StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<List<ResponsePaymentDTO>>> GetTenantPaymentsForAdmin(
             [FromQuery] int year,
-            [FromQuery] int month)
+            [FromQuery] int month,
+            [FromQuery] string? search)
         {
             try
             {
@@ -158,7 +163,8 @@ namespace backend_proyecto.Controllers
                         .GetTenantPaymentsForAdmin(
                             userId,
                             year,
-                            month
+                            month,
+                            search
                         );
 
                 return Ok(payments);
@@ -184,7 +190,8 @@ namespace backend_proyecto.Controllers
         public async Task<IActionResult> GetMyPaymentsByTenant(
             int tenantId,
             [FromQuery] int year,
-            [FromQuery] int month)
+            [FromQuery] int month,
+            [FromQuery] string? search)
         {
             var userId = int.Parse(
                 User.FindFirst("id")?.Value!
@@ -195,7 +202,8 @@ namespace backend_proyecto.Controllers
                     userId,
                     tenantId,
                     year,
-                    month
+                    month,
+                    search
                 );
 
             return Ok(payments);

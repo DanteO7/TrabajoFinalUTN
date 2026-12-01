@@ -19,8 +19,8 @@ export const updateStudent = (id, data) =>
 export const getStudentByUser = (tenantId) =>
   request("get", `/students/me/${tenantId}`);
 
-export const getPendingPaymentStudents = (tenantId) =>
-  request("get", `/students/pending-payment/${tenantId}`);
+export const getPendingPaymentStudents = (tenantId, search) =>
+  request("get", `/students/pending-payment/${tenantId}`, null, { search });
 
 export const assignAdditionalClasses = (studentId, quantity) =>
   request("post", `/students/${studentId}/additional-classes`, { quantity });

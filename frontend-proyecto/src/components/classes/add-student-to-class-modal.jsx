@@ -16,6 +16,7 @@ import {
 } from "../../services/class-template";
 import { useTranslation } from "react-i18next";
 import { formatNumber } from "../../utils/formatting";
+import useDebouncedValue from "../../hooks/useDebouncedValue";
 
 export default function AddStudentToClassModal({
   classId,
@@ -29,6 +30,7 @@ export default function AddStudentToClassModal({
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [inputValue, setInputValue] = useState("");
+  const search = useDebouncedValue(inputValue.trim());
   const [selectedStudents, setSelectedStudents] = useState([]);
   const selectedStudentIds = useMemo(
     () => new Set(selectedStudents),
@@ -40,12 +42,12 @@ export default function AddStudentToClassModal({
   const [successModal, setSuccessModal] = useState(false);
 
   const { data: students = [] } = useQuery({
-    queryKey: ["students", { tenantId, classId, inputValue }],
+    queryKey: ["students", { tenantId, classId, search }],
     queryFn: () =>
       getStudents({
         tenantId,
         classId,
-        search: inputValue || undefined,
+        search: search || undefined,
       }),
     enabled: !!classId && !!tenantId,
   });

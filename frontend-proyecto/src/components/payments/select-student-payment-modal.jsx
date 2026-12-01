@@ -8,6 +8,7 @@ import WhiteButton from "../buttons/white-button";
 import BlackButton from "../buttons/black-button";
 import SearchInput from "../inputs/search-input";
 import { useTranslation } from "react-i18next";
+import useDebouncedValue from "../../hooks/useDebouncedValue";
 
 export default function SelectStudentPaymentModal({
   tenantId,
@@ -18,14 +19,14 @@ export default function SelectStudentPaymentModal({
 }) {
   const { t } = useTranslation();
   const [inputValue, setInputValue] = useState("");
+  const search = useDebouncedValue(inputValue.trim());
   const [selected, setSelected] = useState(null);
 
   const { data: students = [], isLoading: isLoadingStudents } = useQuery({
-    queryKey: ["pendingPaymentStudents", tenantId],
-    queryFn: () => getPendingPaymentStudents(tenantId),
+    queryKey: ["pendingPaymentStudents", tenantId, search],
+    queryFn: () => getPendingPaymentStudents(tenantId, search || undefined),
     enabled: !demoMode && !isAdmin && !!tenantId,
   });
-  console.log(students);
 
   const { data: tenants = [], isLoading: isLoadingTenants } = useQuery({
     queryKey: ["pendingPaymentTenants"],
@@ -50,15 +51,18 @@ export default function SelectStudentPaymentModal({
   };
   const items = demoMode ? [demoStudent] : isAdmin ? tenants : students;
 
-  const filteredItems = items.filter((item) => {
-    const text = isAdmin
-      ? item.name || ""
-      : `${item.name || item.user?.name || ""} ${
-          item.surname || item.user?.surname || ""
-        } ${item.user?.email || ""}`;
+  const filteredItems =
+    !isAdmin && !demoMode
+      ? items
+      : items.filter((item) => {
+          const text = isAdmin
+            ? item.name || ""
+            : `${item.name || item.user?.name || ""} ${
+                item.surname || item.user?.surname || ""
+              } ${item.user?.email || ""}`;
 
-    return text.toLowerCase().includes(inputValue.toLowerCase());
-  });
+          return text.toLowerCase().includes(search.toLowerCase());
+        });
 
   const isLoading = isAdmin ? isLoadingTenants : isLoadingStudents;
 

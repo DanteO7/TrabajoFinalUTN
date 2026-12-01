@@ -61,7 +61,7 @@ namespace backend_proyecto.Services
                                     <tr>
                                         <td style=""padding:30px 24px 20px;text-align:center; "">
                                             <img
-                                                src=""{_frontendUrlBuilder.Build("logo.webp")}"" 
+                                                src=""{_frontendUrlBuilder.Build("logo.png")}"" 
                                                 alt=""TurnoFácil""
                                                 width=""180""
                                                 style=""

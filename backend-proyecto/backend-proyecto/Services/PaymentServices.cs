@@ -4,8 +4,10 @@ using backend_proyecto.Enums;
 using backend_proyecto.Models;
 using backend_proyecto.Models.DTOs;
 using backend_proyecto.Repositories;
+using backend_proyecto.Utils;
 using backend_proyecto.Utils.Errors;
 using Microsoft.EntityFrameworkCore;
+using System.Linq.Expressions;
 using System.Net;
 
 namespace backend_proyecto.Services
@@ -168,6 +170,24 @@ namespace backend_proyecto.Services
             return result;
         }
 
+        private async Task<List<Payment>> GetPaymentRecordsAsync(
+            Expression<Func<Payment, bool>> filter,
+            string? search,
+            params Expression<Func<Payment, object>>[] includes)
+        {
+            IQueryable<Payment> query = _paymentRepository
+                .Query()
+                .Where(filter)
+                .SearchPayers(search);
+
+            foreach (var include in includes)
+            {
+                query = query.Include(include);
+            }
+
+            return await query.ToListAsync();
+        }
+
         private Task<Student?> GetStudentForPayment(Payment payment)
         {
             if (payment.StudentId.HasValue)
@@ -198,7 +218,8 @@ namespace backend_proyecto.Services
         public async Task<List<ResponsePaymentDTO>> GetAllByIdUser(
             int userId,
             int year,
-            int month)
+            int month,
+            string? search = null)
         {
             var user = await _userRepository.GetOneAsync(
                 u => u.Id == userId
@@ -215,11 +236,12 @@ namespace backend_proyecto.Services
             var (startOfMonth, startOfNextMonth) =
                 GetMonthRange(year, month);
 
-            var payments = await _paymentRepository.GetAllAsync(
+            var payments = await GetPaymentRecordsAsync(
                 p =>
                     p.UserId == userId &&
                     p.PaymentDate >= startOfMonth &&
                     p.PaymentDate < startOfNextMonth,
+                search,
                 p => p.User,
                 p => p.Student,
                 p => p.Tenant
@@ -236,7 +258,8 @@ namespace backend_proyecto.Services
             int tenantId,
             int userId,
             int year,
-            int month)
+            int month,
+            string? search = null)
         {
             await _permissionServices.CheckPermission(
                 Permissions.PAYMENT_READ,
@@ -271,12 +294,13 @@ namespace backend_proyecto.Services
             var (startOfMonth, startOfNextMonth) =
                 GetMonthRange(year, month);
 
-            var payments = await _paymentRepository.GetAllAsync(
+            var payments = await GetPaymentRecordsAsync(
                 p =>
                     p.TenantId == tenantId &&
                     p.PlanType == PlanType.STUDENT &&
                     p.PaymentDate >= startOfMonth &&
                     p.PaymentDate < startOfNextMonth,
+                search,
                 p => p.User,
                 p => p.Student,
                 p => p.Tenant
@@ -292,7 +316,8 @@ namespace backend_proyecto.Services
         public async Task<List<ResponsePaymentDTO>> GetTenantPaymentsForAdmin(
             int userId,
             int year,
-            int month)
+            int month,
+            string? search = null)
         {
             var isAdmin =
                 await _adminRepository.ExistsByUserId(userId);
@@ -308,11 +333,12 @@ namespace backend_proyecto.Services
             var (startOfMonth, startOfNextMonth) =
                 GetMonthRange(year, month);
 
-            var payments = await _paymentRepository.GetAllAsync(
+            var payments = await GetPaymentRecordsAsync(
                 p =>
                     p.PlanType == PlanType.TENANT &&
                     p.PaymentDate >= startOfMonth &&
                     p.PaymentDate < startOfNextMonth,
+                search,
                 p => p.User,
                 p => p.Tenant
             );
@@ -686,7 +712,8 @@ namespace backend_proyecto.Services
             int userId,
             int tenantId,
             int year,
-            int month)
+            int month,
+            string? search = null)
         {
             var tenant = await _tenantRepository.GetOneAsync(
                 t => t.Id == tenantId
@@ -717,13 +744,14 @@ namespace backend_proyecto.Services
             var (startOfMonth, startOfNextMonth) =
                 GetMonthRange(year, month);
 
-            var payments = await _paymentRepository.GetAllAsync(
+            var payments = await GetPaymentRecordsAsync(
                 p =>
                     p.UserId == userId &&
                     p.TenantId == tenantId &&
                     p.PlanType == PlanType.STUDENT &&
                     p.PaymentDate >= startOfMonth &&
                     p.PaymentDate < startOfNextMonth,
+                search,
                 p => p.User,
                 p => p.Student,
                 p => p.Tenant

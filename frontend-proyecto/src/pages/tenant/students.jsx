@@ -13,6 +13,7 @@ import SearchInput from "../../components/inputs/search-input";
 import { useHasPermission } from "../../store/tenant-store";
 import { useTranslation } from "react-i18next";
 import CreateStudentModal from "../../components/students/create-student-modal";
+import useDebouncedValue from "../../hooks/useDebouncedValue";
 
 export default function Students({ tenantId }) {
   const { t } = useTranslation();
@@ -27,25 +28,17 @@ export default function Students({ tenantId }) {
 
   const [selectedStudent, setSelectedStudent] = useState(null);
   const [inputValue, setInputValue] = useState("");
+  const search = useDebouncedValue(inputValue.trim());
 
   const {
     data: students = [],
     isLoading,
     isError,
   } = useQuery({
-    queryKey: ["getStudents", tenantId],
-    queryFn: () => getStudents({ tenantId }),
-  });
-
-  const filteredStudents = students.filter((student) => {
-    const search = inputValue.toLowerCase();
-
-    const fullName = `${student.name} ${student.surname}`.toLowerCase();
-
-    return (
-      fullName.includes(search) ||
-      student.user?.email.toLowerCase().includes(search)
-    );
+    queryKey: ["getStudents", tenantId, search],
+    queryFn: () => getStudents({ tenantId, search: search || undefined }),
+    placeholderData: (previousStudents, previousQuery) =>
+      previousQuery?.queryKey[1] === tenantId ? previousStudents : undefined,
   });
 
   const getStatusLabel = (status) => {
@@ -90,36 +83,34 @@ export default function Students({ tenantId }) {
               </p>
             </div>
 
-            {students.length > 0 && (
-              <div className="flex flex-col sm:flex-row justify-between gap-4 mt-10">
-                <SearchInput
-                  value={inputValue}
-                  onChange={setInputValue}
-                  placeholder={t("tenantPages.students.search")}
-                />
+            <div className="flex flex-col sm:flex-row justify-between gap-4 mt-10">
+              <SearchInput
+                value={inputValue}
+                onChange={setInputValue}
+                placeholder={t("tenantPages.students.search")}
+              />
 
-                {canReadInvitations && (
-                  <div className="grid grid-cols-2 min-[900px]:flex min-[900px]:justify-end items-center gap-2 w-full">
-                    <BlackButton
-                      text={t("tenantPages.students.invite")}
-                      onClick={() => setOpenModal(true)}
-                      textSmall={true}
-                      wfit={isSmallScreen}
-                    />
-                    <BlackButton
-                      text={t("tenantPages.students.create")}
-                      onClick={() => setOpenCreateModal(true)}
-                      textSmall={true}
-                      wfit={isSmallScreen}
-                    />
-                  </div>
-                )}
-              </div>
-            )}
+              {canReadInvitations && (
+                <div className="grid grid-cols-2 min-[900px]:flex min-[900px]:justify-end items-center gap-2 w-full">
+                  <BlackButton
+                    text={t("tenantPages.students.invite")}
+                    onClick={() => setOpenModal(true)}
+                    textSmall={true}
+                    wfit={isSmallScreen}
+                  />
+                  <BlackButton
+                    text={t("tenantPages.students.create")}
+                    onClick={() => setOpenCreateModal(true)}
+                    textSmall={true}
+                    wfit={isSmallScreen}
+                  />
+                </div>
+              )}
+            </div>
 
             <div className="grid gap-6 mt-8 sm:grid-cols-2 xl:grid-cols-3">
               {students.length > 0 ? (
-                filteredStudents.map((student) => (
+                students.map((student) => (
                   <div
                     key={student.id}
                     onClick={() => setSelectedStudent(student)}
@@ -153,6 +144,10 @@ export default function Students({ tenantId }) {
                     </div>
                   </div>
                 ))
+              ) : inputValue.trim() ? (
+                <div className="col-span-full py-12 text-center text-gray-500">
+                  {t("tenantPages.students.noSearchResults")}
+                </div>
               ) : (
                 <div className="col-span-full flex flex-col items-center justify-center py-20 border border-gray-400 rounded-lg text-center">
                   <h3 className="text-xl font-semibold">

@@ -227,14 +227,7 @@ namespace backend_proyecto.Services
                 query = query.Where(s => !enrolledStudentIds.Contains(s.Id));
             }
 
-            if (!string.IsNullOrWhiteSpace(search))
-            {
-                var searchLower = search.ToLower();
-                query = query.Where(s =>
-                    (s.Name != null && s.Name.ToLower().Contains(searchLower)) ||
-                    (s.Surname != null && s.Surname.ToLower().Contains(searchLower)) ||
-                    (s.User != null && s.User.Email != null && s.User.Email.ToLower().Contains(searchLower)));
-            }
+            query = query.SearchStudents(search);
 
             var students = await query.ToListAsync();
             var response = _mapper.Map<List<ResponseStudentDTO>>(students);
@@ -487,7 +480,8 @@ namespace backend_proyecto.Services
 
         public async Task<List<ResponseStudentDTO>> GetPendingPaymentStudents(
             int tenantId,
-            int userId)
+            int userId,
+            string? search = null)
         {
             await _permissionServices.CheckPermission(
                 Permissions.STUDENT_READ
@@ -528,6 +522,7 @@ namespace backend_proyecto.Services
                     s.TenantId == tenantId &&
                     s.MonthlyFeeStatus != MonthlyFeeStatus.PAID
                 )
+                .SearchStudents(search)
                 .ToListAsync();
 
             return _mapper.Map<List<ResponseStudentDTO>>(students);

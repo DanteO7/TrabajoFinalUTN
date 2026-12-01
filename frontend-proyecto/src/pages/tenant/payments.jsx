@@ -29,6 +29,8 @@ import SuccessModal from "../../components/modals/success-modal";
 import ErrorModal from "../../components/modals/error-modal";
 import { useTranslation } from "react-i18next";
 import { formatCurrency, formatMonthYear } from "../../utils/formatting";
+import SearchInput from "../../components/inputs/search-input";
+import useDebouncedValue from "../../hooks/useDebouncedValue";
 
 export default function Payments({ tenantId }) {
   const { t } = useTranslation();
@@ -42,6 +44,8 @@ export default function Payments({ tenantId }) {
   const [selectedMonth, setSelectedMonth] = useState(now.getMonth() + 1);
   const [selectedYear, setSelectedYear] = useState(now.getFullYear());
   const [openModal, setOpenModal] = useState(false);
+  const [paymentSearchInput, setPaymentSearchInput] = useState("");
+  const paymentSearch = useDebouncedValue(paymentSearchInput.trim());
 
   const userTenantPermissions = useTenantStore(
     (state) => state.userPermissionsInTenant[tenantId],
@@ -110,8 +114,21 @@ export default function Payments({ tenantId }) {
     isLoading: isLoadingTenantPayments,
     isError: isTenantPaymentsError,
   } = useQuery({
-    queryKey: ["tenantPayments", tenantId, selectedYear, selectedMonth],
-    queryFn: () => getTenantPayments(tenantId, selectedYear, selectedMonth),
+    queryKey: [
+      "tenantPayments",
+      tenantId,
+      selectedYear,
+      selectedMonth,
+      paymentSearch,
+    ],
+    queryFn: () =>
+      getTenantPayments(tenantId, selectedYear, selectedMonth, paymentSearch),
+    placeholderData: (previousPayments, previousQuery) =>
+      previousQuery?.queryKey[1] === tenantId &&
+      previousQuery?.queryKey[2] === selectedYear &&
+      previousQuery?.queryKey[3] === selectedMonth
+        ? previousPayments
+        : undefined,
     enabled: rolesLoaded && hasAccessToTenant && canSeeReceivedPayments,
   });
 
@@ -120,8 +137,26 @@ export default function Payments({ tenantId }) {
     isLoading: isLoadingMyTenantPayments,
     isError: isMyTenantPaymentsError,
   } = useQuery({
-    queryKey: ["myTenantPayments", tenantId, selectedYear, selectedMonth],
-    queryFn: () => getMyPaymentsByTenant(tenantId, selectedYear, selectedMonth),
+    queryKey: [
+      "myTenantPayments",
+      tenantId,
+      selectedYear,
+      selectedMonth,
+      paymentSearch,
+    ],
+    queryFn: () =>
+      getMyPaymentsByTenant(
+        tenantId,
+        selectedYear,
+        selectedMonth,
+        paymentSearch,
+      ),
+    placeholderData: (previousPayments, previousQuery) =>
+      previousQuery?.queryKey[1] === tenantId &&
+      previousQuery?.queryKey[2] === selectedYear &&
+      previousQuery?.queryKey[3] === selectedMonth
+        ? previousPayments
+        : undefined,
     enabled: rolesLoaded && hasAccessToTenant && canSeeOwnPayments,
   });
 
@@ -351,6 +386,13 @@ export default function Payments({ tenantId }) {
                       )}
                     </div>
 
+                    <SearchInput
+                      className="mt-6"
+                      value={paymentSearchInput}
+                      onChange={setPaymentSearchInput}
+                      placeholder={t("payments.searchByPayer")}
+                    />
+
                     <div className="grid gap-6 mt-8 sm:grid-cols-2 xl:grid-cols-3">
                       {tenantPayments.length > 0 ? (
                         tenantPayments.map((p) => (
@@ -363,7 +405,9 @@ export default function Payments({ tenantId }) {
                         ))
                       ) : (
                         <div className="sm:col-span-2 xl:col-span-3 text-center py-12 text-gray-500">
-                          {t("adminPayments.empty", { monthYear })}
+                          {paymentSearch
+                            ? t("payments.noSearchResults")
+                            : t("adminPayments.empty", { monthYear })}
                         </div>
                       )}
                     </div>
@@ -491,6 +535,13 @@ export default function Payments({ tenantId }) {
                       </p>
                     </div>
 
+                    <SearchInput
+                      className="mt-6"
+                      value={paymentSearchInput}
+                      onChange={setPaymentSearchInput}
+                      placeholder={t("payments.searchByPayer")}
+                    />
+
                     <div className="grid gap-6 mt-8 sm:grid-cols-2 xl:grid-cols-3">
                       {myTenantPayments.length > 0 ? (
                         myTenantPayments.map((p) => (
@@ -503,7 +554,9 @@ export default function Payments({ tenantId }) {
                         ))
                       ) : (
                         <div className="sm:col-span-2 xl:col-span-3 text-center py-12 text-gray-500">
-                          {t("adminPayments.empty", { monthYear })}
+                          {paymentSearch
+                            ? t("payments.noSearchResults")
+                            : t("adminPayments.empty", { monthYear })}
                         </div>
                       )}
                     </div>

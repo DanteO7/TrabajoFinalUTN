@@ -1,17 +1,66 @@
 using backend_proyecto.Config;
 using backend_proyecto.Enums;
 using backend_proyecto.Models;
+using backend_proyecto.Repositories;
+using backend_proyecto.Utils.Errors;
 using Microsoft.EntityFrameworkCore;
+using System.Net;
 
 namespace backend_proyecto.Services
 {
     public class TenantSubscriptionService
     {
         private readonly ApplicationDbContext _db;
+        private readonly IAdminRepository _adminRepository;
 
-        public TenantSubscriptionService(ApplicationDbContext db)
+        public TenantSubscriptionService(
+            ApplicationDbContext db,
+            IAdminRepository adminRepository)
         {
             _db = db;
+            _adminRepository = adminRepository;
+        }
+
+        public async Task<TenantPlan> ChangePlanAsync(
+            int tenantId,
+            int tenantPlanId,
+            int userId,
+            CancellationToken cancellationToken = default)
+        {
+            if (!await _adminRepository.ExistsByUserId(userId))
+            {
+                throw new HttpResponseError(
+                    HttpStatusCode.Forbidden,
+                    "Solo un administrador puede cambiar el plan de un negocio.");
+            }
+
+            var tenant = await _db.Tenants
+                .FirstOrDefaultAsync(t => t.Id == tenantId, cancellationToken);
+
+            if (tenant == null)
+            {
+                throw new HttpResponseError(
+                    HttpStatusCode.NotFound,
+                    $"No existe el negocio con Id = '{tenantId}'.");
+            }
+
+            var plan = await _db.TenantPlans
+                .FirstOrDefaultAsync(p => p.Id == tenantPlanId, cancellationToken);
+
+            if (plan == null)
+            {
+                throw new HttpResponseError(
+                    HttpStatusCode.NotFound,
+                    $"No existe el plan con Id = '{tenantPlanId}'.");
+            }
+
+            if (tenant.TenantPlanId != plan.Id)
+            {
+                tenant.TenantPlanId = plan.Id;
+                await _db.SaveChangesAsync(cancellationToken);
+            }
+
+            return plan;
         }
 
         public async Task RecalculateAsync(

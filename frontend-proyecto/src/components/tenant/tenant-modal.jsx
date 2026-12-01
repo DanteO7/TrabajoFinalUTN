@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -11,11 +11,13 @@ import Modal from "../modals/modal";
 import SuccessModal from "../modals/success-modal";
 import {
   activateTenant,
+  changeTenantPlan,
   deactivateTenant,
   deleteTenant,
 } from "../../services/tenant";
+import { getTenantPlans } from "../../services/tenant-plan";
 import { useAuthStore } from "../../store/auth-store";
-import { getLocale } from "../../utils/formatting";
+import { formatCurrency, getLocale } from "../../utils/formatting";
 
 function DetailField({ label, value }) {
   return (
@@ -49,10 +51,24 @@ export default function TenantModal({ tenant, onTenantUpdated, close }) {
   const queryClient = useQueryClient();
   const isAdmin = useAuthStore((state) => state.user?.roles?.includes("Admin"));
   const [confirmAction, setConfirmAction] = useState(null);
+  const [confirmPlanId, setConfirmPlanId] = useState(null);
+  const [selectedPlanId, setSelectedPlanId] = useState(
+    String(tenant.tenantPlanId ?? tenant.tenantPlan?.id ?? ""),
+  );
   const [errorMessage, setErrorMessage] = useState("");
   const [showError, setShowError] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
   const [showSuccess, setShowSuccess] = useState(false);
+
+  const {
+    data: tenantPlans = [],
+    isLoading: isLoadingTenantPlans,
+    isError: isTenantPlansError,
+  } = useQuery({
+    queryKey: ["tenantsPlan"],
+    queryFn: getTenantPlans,
+    enabled: Boolean(isAdmin),
+  });
 
   useEffect(() => {
     if (!showSuccess) return undefined;
@@ -110,6 +126,44 @@ export default function TenantModal({ tenant, onTenantUpdated, close }) {
     },
   });
 
+  const planMutation = useMutation({
+    mutationFn: (tenantPlanId) => changeTenantPlan(tenant.id, tenantPlanId),
+    onSuccess: async (plan) => {
+      setConfirmPlanId(null);
+      setSelectedPlanId(String(plan.id));
+
+      const updatedTenant = {
+        ...tenant,
+        tenantPlanId: plan.id,
+        tenantPlan: plan,
+      };
+      queryClient.setQueryData(["tenants"], (current = []) =>
+        current.map((item) => (item.id === tenant.id ? updatedTenant : item)),
+      );
+      onTenantUpdated(updatedTenant);
+      await queryClient.invalidateQueries({ queryKey: ["tenants"] });
+
+      setSuccessMessage(
+        t("tenants.changePlanSuccess", { planName: plan.name }),
+      );
+      setShowSuccess(true);
+    },
+    onError: (error) => {
+      setConfirmPlanId(null);
+
+      const data = error?.response?.data;
+      const message =
+        typeof data === "string"
+          ? data
+          : data?.message ||
+            data?.title ||
+            t("tenants.changePlanError");
+
+      setErrorMessage(message);
+      setShowError(true);
+    },
+  });
+
   const fieldValue = (value) => {
     if (value === null || value === undefined || value === "") {
       return t("tenants.notProvided");
@@ -149,6 +203,42 @@ export default function TenantModal({ tenant, onTenantUpdated, close }) {
       ? t(`tenants.monthlyFeeStatuses.${statusKey}`)
       : t("tenants.notProvided");
   };
+
+  const currentPlanId = Number(tenant.tenantPlanId ?? tenant.tenantPlan?.id);
+  const selectedPlan = tenantPlans.find(
+    (plan) => plan.id === Number(selectedPlanId),
+  );
+  const hasPlanChanged =
+    selectedPlan && selectedPlan.id !== currentPlanId;
+
+  if (confirmPlanId !== null) {
+    const newPlan = tenantPlans.find((plan) => plan.id === confirmPlanId);
+
+    return (
+      <>
+        <ConfirmModal
+          title={t("tenants.changePlanConfirmTitle")}
+          message={t("tenants.changePlanConfirmation", {
+            currentPlan: fieldValue(tenant.tenantPlan?.name),
+            newPlan: fieldValue(newPlan?.name),
+          })}
+          confirmText={t("tenants.changePlanAction")}
+          cancelText={t("tenants.cancel")}
+          onConfirm={() => planMutation.mutate(confirmPlanId)}
+          close={() => setConfirmPlanId(null)}
+          isPending={planMutation.isPending}
+          pendingText={t("tenants.changePlanPending")}
+        />
+        {showError && (
+          <ErrorModal
+            close={() => setShowError(false)}
+            message={errorMessage}
+            isSuccesOrError
+          />
+        )}
+      </>
+    );
+  }
 
   if (confirmAction) {
     const action = confirmAction;
@@ -300,7 +390,7 @@ export default function TenantModal({ tenant, onTenantUpdated, close }) {
 
       <section className="mb-8">
         <h3 className="mb-3 text-lg font-semibold">
-          {t("tenants.planDetails")}
+          {t("tenants.planSectionTitle")}
         </h3>
         <div className="grid gap-3 min-[700px]:grid-cols-2">
           <DetailField
@@ -324,6 +414,79 @@ export default function TenantModal({ tenant, onTenantUpdated, close }) {
             value={fieldValue(tenant.tenantPlan?.includesExercisesAndRoutines)}
           />
         </div>
+
+        {isAdmin && (
+          <div className="mt-5 space-y-4">
+            {isLoadingTenantPlans ? (
+              <p className="text-sm text-gray-600">
+                {t("tenants.plansLoading")}
+              </p>
+            ) : isTenantPlansError ? (
+              <p className="text-sm text-red-600">
+                {t("tenants.plansLoadError")}
+              </p>
+            ) : (
+              <>
+                <label className="block">
+                  <span className="mb-1 block text-sm font-medium text-gray-700">
+                    {t("tenants.selectPlan")}
+                  </span>
+                  <select
+                    value={selectedPlanId}
+                    onChange={(event) => setSelectedPlanId(event.target.value)}
+                    disabled={planMutation.isPending}
+                    className="w-full rounded-lg border border-gray-400 bg-white px-3 py-2 text-[#333] shadow-sm focus:border-gray-600 focus:outline-none"
+                  >
+                    {tenantPlans.map((plan) => (
+                      <option key={plan.id} value={String(plan.id)}>
+                        {plan.name} — {formatCurrency(plan.price)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                {hasPlanChanged && (
+                  <div className="space-y-3 rounded-lg border border-gray-300 p-4">
+                    <h4 className="font-semibold text-[#333]">
+                      {t("tenants.selectedPlanPreview", {
+                        planName: selectedPlan.name,
+                      })}
+                    </h4>
+                    <div className="grid gap-3 min-[700px]:grid-cols-2">
+                      <DetailField
+                        label={t("tenants.planPrice")}
+                        value={formatCurrency(selectedPlan.price)}
+                      />
+                      <DetailField
+                        label={t("tenants.maxStudents")}
+                        value={fieldValue(selectedPlan.maxStudents)}
+                      />
+                      <DetailField
+                        label={t("tenants.maxProfessors")}
+                        value={fieldValue(selectedPlan.maxProfessors)}
+                      />
+                      <DetailField
+                        label={t("tenants.exercisesAndRoutines")}
+                        value={fieldValue(
+                          selectedPlan.includesExercisesAndRoutines,
+                        )}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <BlackButton
+                  type="button"
+                  onClick={() => setConfirmPlanId(Number(selectedPlanId))}
+                  text={t("tenants.savePlanChange")}
+                  textSmall
+                  wfit
+                  disabled={!hasPlanChanged || planMutation.isPending}
+                />
+              </>
+            )}
+          </div>
+        )}
       </section>
 
       {isAdmin && (

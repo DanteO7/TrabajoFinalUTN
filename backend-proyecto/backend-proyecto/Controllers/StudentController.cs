@@ -210,7 +210,9 @@ namespace backend_proyecto.Controllers
         [ProducesResponseType(typeof(HttpMessage),StatusCodes.Status404NotFound)]
         [ProducesResponseType(typeof(HttpMessage),StatusCodes.Status403Forbidden)]
         [ProducesResponseType(typeof(HttpMessage),StatusCodes.Status500InternalServerError)]
-        public async Task<ActionResult<List<ResponseStudentDTO>>> GetPendingPaymentStudents(int tenantId)
+        public async Task<ActionResult<List<ResponseStudentDTO>>> GetPendingPaymentStudents(
+            int tenantId,
+            [FromQuery] string? search)
         {
             try
             {
@@ -219,7 +221,8 @@ namespace backend_proyecto.Controllers
                 var students =
                     await _studentServices.GetPendingPaymentStudents(
                         tenantId,
-                        userId
+                        userId,
+                        search
                     );
 
                 return Ok(students);

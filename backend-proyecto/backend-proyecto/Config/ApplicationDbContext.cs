@@ -1,4 +1,5 @@
 ﻿using backend_proyecto.Models;
+using backend_proyecto.Utils;
 using Microsoft.EntityFrameworkCore;
 
 namespace backend_proyecto.Config
@@ -40,6 +41,14 @@ namespace backend_proyecto.Config
         {
             base.OnModelCreating(modelBuilder);
             PermissionSeeder.Seed(modelBuilder);
+
+            modelBuilder
+                .HasDbFunction(
+                    typeof(PostgresTextSearch).GetMethod(
+                        nameof(PostgresTextSearch.Unaccent)
+                    )!
+                )
+                .HasName("unaccent");
 
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
         }

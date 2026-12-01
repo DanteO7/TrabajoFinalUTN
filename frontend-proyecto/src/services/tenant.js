@@ -39,6 +39,9 @@ export const deactivateTenant = (id) =>
 export const updateTenant = (id, data) =>
   request("put", `/tenants/${id}`, data);
 
+export const changeTenantPlan = (id, tenantPlanId) =>
+  request("put", `/tenants/${id}/plan`, { tenantPlanId });
+
 export const getMyTenants = (onlyOwned = false) => {
   return request("get", `/tenants/my-tenants?onlyOwned=${onlyOwned}`);
 };
