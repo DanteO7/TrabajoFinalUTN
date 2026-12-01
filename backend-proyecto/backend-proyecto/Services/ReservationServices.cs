@@ -64,7 +64,8 @@ namespace backend_proyecto.Services
             }
 
             var tenant = await _tenantRepository.GetOneAsync(
-                t => t.Id == tenantId
+                t => t.Id == tenantId,
+                t => t.Professors
             );
 
             if (tenant == null)
@@ -135,6 +136,10 @@ namespace backend_proyecto.Services
 
             var reservations = new List<Reservation>();
             var errors = new List<string>();
+            var userId = _currentTenantService.GetRequiredUserId();
+            var isProfessor = tenant.Professors.Any(
+                professor => professor.UserId == userId
+            );
 
             foreach (var studentId in bulkDTO.StudentIds)
             {
@@ -161,6 +166,14 @@ namespace backend_proyecto.Services
                     );
                     continue;
                 }
+
+                var reservationOrigin =
+                    ReservationOriginResolver.Resolve(
+                        userId,
+                        tenant.OwnerUserId,
+                        isProfessor,
+                        student.UserId
+                    );
 
                 var existingReservation =
                     await _reservationRepository.GetOneAsync(
@@ -214,7 +227,8 @@ namespace backend_proyecto.Services
                         StudentId = studentId,
                         ReservationDate = DateTime.UtcNow,
                         ReservationStatus =
-                            ReservationStatus.PENDING
+                            ReservationStatus.PENDING,
+                        ReservationOrigin = reservationOrigin
                     }
                 );
             }

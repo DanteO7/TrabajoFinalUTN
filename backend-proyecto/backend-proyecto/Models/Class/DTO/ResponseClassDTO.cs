@@ -15,5 +15,6 @@
         public int MaxCapacity { get; set; }
         public int ReservationsCount { get; set; }
         public int AvailableSpots { get; set; }
+        public bool HasStudentOriginReservation { get; set; }
     }
 }

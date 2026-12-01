@@ -526,68 +526,68 @@ export default function ClassModal({
               </div>
             )
           ) : canCreateReservation ? (
-            classStarted ? (
-              <div className="mt-8">
+            <div className="mt-8">
+              {classStarted ? (
                 <WhiteButton text={t("classModal.unavailable")} textSmall />
-              </div>
-            ) : isReserved ? (
-              <div>
-                {canDeleteReservation && (
-                  <RedButton
-                    onClick={() => cancelReservationMutation.mutate()}
-                    disabled={cancelReservationMutation.isPending}
+              ) : isReserved ? (
+                <div>
+                  {canDeleteReservation && (
+                    <RedButton
+                      onClick={() => cancelReservationMutation.mutate()}
+                      disabled={cancelReservationMutation.isPending}
+                      text={
+                        cancelReservationMutation.isPending
+                          ? t("classModal.leaving")
+                          : t("classModal.leaveClass")
+                      }
+                      textSmall={true}
+                    />
+                  )}
+                </div>
+              ) : isInWaitlist ? (
+                <RedButton
+                  text={
+                    deleteWaitlistMutation.isPending
+                      ? t("classModal.leaving")
+                      : t("classModal.leaveWaitlist")
+                  }
+                  textSmall={true}
+                  onClick={() => deleteWaitlistMutation.mutate()}
+                  disabled={deleteWaitlistMutation.isPending}
+                />
+              ) : isFull ? (
+                <BlackButton
+                  text={
+                    waitlistMutation.isPending
+                      ? t("classModal.adding")
+                      : t("classModal.joinWaitlist")
+                  }
+                  textSmall={true}
+                  onClick={() => waitlistMutation.mutate()}
+                  disabled={waitlistMutation.isPending || !currentStudent}
+                />
+              ) : (
+                <div className="flex gap-3">
+                  <WhiteButton
+                    type="button"
+                    text={t("classModal.cancel")}
+                    onClick={close}
+                    textSmall={true}
+                  />
+
+                  <BlackButton
+                    onClick={() => reservationMutation.mutate()}
+                    disabled={reservationMutation.isPending || !currentStudent}
                     text={
-                      cancelReservationMutation.isPending
-                        ? t("classModal.leaving")
-                        : t("classModal.leaveClass")
+                      reservationMutation.isPending
+                        ? t("classModal.processing")
+                        : t("classModal.joinClass")
                     }
                     textSmall={true}
                   />
-                )}
-              </div>
-            ) : isInWaitlist ? (
-              <RedButton
-                text={
-                  deleteWaitlistMutation.isPending
-                    ? t("classModal.leaving")
-                    : t("classModal.leaveWaitlist")
-                }
-                textSmall={true}
-                onClick={() => deleteWaitlistMutation.mutate()}
-                disabled={deleteWaitlistMutation.isPending}
-              />
-            ) : isFull ? (
-              <BlackButton
-                text={
-                  waitlistMutation.isPending
-                    ? t("classModal.adding")
-                    : t("classModal.joinWaitlist")
-                }
-                textSmall={true}
-                onClick={() => waitlistMutation.mutate()}
-                disabled={waitlistMutation.isPending || !currentStudent}
-              />
-            ) : (
-              <div className="flex gap-3">
-                <WhiteButton
-                  type="button"
-                  text={t("classModal.cancel")}
-                  onClick={close}
-                  textSmall={true}
-                />
-
-                <BlackButton
-                  onClick={() => reservationMutation.mutate()}
-                  disabled={reservationMutation.isPending || !currentStudent}
-                  text={
-                    reservationMutation.isPending
-                      ? t("classModal.processing")
-                      : t("classModal.joinClass")
-                  }
-                  textSmall={true}
-                />
-              </div>
-            )
+                </div>
+              )}
+            </div>
           ) : null}
         </>
       ) : (

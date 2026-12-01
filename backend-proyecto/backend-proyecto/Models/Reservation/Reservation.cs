@@ -1,4 +1,6 @@
-﻿namespace backend_proyecto.Models
+﻿using backend_proyecto.Enums;
+
+namespace backend_proyecto.Models
 {
     public class Reservation
     {
@@ -11,5 +13,7 @@
         public Student Student { get; set; } = null!;
         public DateTime ReservationDate { get; set; }
         public string ReservationStatus { get; set; } = null!;
+        public ReservationOrigin ReservationOrigin { get; set; } =
+            ReservationOrigin.Unknown;
     }
 }

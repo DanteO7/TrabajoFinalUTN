@@ -51,6 +51,37 @@ namespace backend_proyecto.Services
             _reservationValidationServices = reservationValidationServices;
         }
 
+        private async Task<ReservationOrigin> GetReservationOriginForCurrentUser(
+            int tenantId)
+        {
+            var userId = _currentTenantService.GetRequiredUserId();
+            var tenantOwnerUserId = await _db.Tenants
+                .Where(tenant => tenant.Id == tenantId)
+                .Select(tenant => (int?)tenant.OwnerUserId)
+                .FirstOrDefaultAsync();
+
+            if (!tenantOwnerUserId.HasValue)
+            {
+                throw new HttpResponseError(
+                    HttpStatusCode.NotFound,
+                    "No se encontró el negocio"
+                );
+            }
+
+            var professor = await _professorRepository.GetOneAsync(
+                item =>
+                    item.UserId == userId &&
+                    item.TenantId == tenantId
+            );
+
+            return ReservationOriginResolver.Resolve(
+                userId,
+                tenantOwnerUserId.Value,
+                professor != null,
+                null
+            );
+        }
+
         public async Task<List<ResponseClassTemplateDTO>> GetAll()
         {
             await _permissionServices.CheckPermission(
@@ -501,6 +532,8 @@ namespace backend_proyecto.Services
 
             var tenantId =
                 _currentTenantService.GetRequiredTenantId();
+            var reservationOrigin =
+                await GetReservationOriginForCurrentUser(tenantId);
 
             var now = TimeHelper.Now();
             var today = DateOnly.FromDateTime(now);
@@ -692,7 +725,8 @@ namespace backend_proyecto.Services
                                 TenantId = tenantId,
                                 StudentId = templateStudent.StudentId,
                                 ReservationDate = DateTime.UtcNow,
-                                ReservationStatus = ReservationStatus.PENDING
+                                ReservationStatus = ReservationStatus.PENDING,
+                                ReservationOrigin = reservationOrigin
                             }
                         );
                     }
@@ -742,6 +776,8 @@ namespace backend_proyecto.Services
 
             var tenantId =
                 _currentTenantService.GetRequiredTenantId();
+            var reservationOrigin =
+                await GetReservationOriginForCurrentUser(tenantId);
 
             var now = TimeHelper.Now();
             var today = DateOnly.FromDateTime(now);
@@ -1013,7 +1049,10 @@ namespace backend_proyecto.Services
                                     DateTime.UtcNow,
 
                                 ReservationStatus =
-                                    ReservationStatus.PENDING
+                                    ReservationStatus.PENDING,
+
+                                ReservationOrigin =
+                                    reservationOrigin
                             }
                         );
                     }

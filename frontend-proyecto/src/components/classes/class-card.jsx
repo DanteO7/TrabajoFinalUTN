@@ -40,15 +40,21 @@ export default function ClassCard({
             : "border-gray-400 bg-[#F1EEF3] hover:bg-[#EFECF0]"
       }`}
     >
+      {classItem.hasStudentOriginReservation && (
+        <span
+          title={t("classCard.hasStudentReservationsTooltip")}
+          aria-label={t("classCard.hasStudentReservationsTooltip")}
+          role="img"
+          className="absolute top-2 right-2 z-10 h-2 w-2 rounded-full bg-blue-500 ring-2 ring-blue-300"
+        />
+      )}
       <div className="grid grid-cols-2 items-center">
         <div className="flex items-center gap-5">
           {canSelect && (
             <button
               type="button"
               aria-label={
-                isSelected
-                  ? t("classCard.deselect")
-                  : t("classCard.select")
+                isSelected ? t("classCard.deselect") : t("classCard.select")
               }
               onClick={(event) => {
                 event.stopPropagation();

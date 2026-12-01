@@ -913,6 +913,11 @@ namespace backend_proyecto.Migrations
                     b.Property<DateTime>("ReservationDate")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int>("ReservationOrigin")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
+
                     b.Property<string>("ReservationStatus")
                         .IsRequired()
                         .HasColumnType("text");

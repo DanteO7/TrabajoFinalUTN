@@ -49,5 +49,22 @@ namespace backend_proyecto.Services
 
             return tenantId.Value;
         }
+
+        public int GetRequiredUserId()
+        {
+            var userIdClaim =
+                _httpContextAccessor.HttpContext?.User.FindFirst("id");
+
+            if (userIdClaim == null ||
+                !int.TryParse(userIdClaim.Value, out var userId))
+            {
+                throw new HttpResponseError(
+                    HttpStatusCode.Unauthorized,
+                    "Usuario no autenticado"
+                );
+            }
+
+            return userId;
+        }
     }
 }

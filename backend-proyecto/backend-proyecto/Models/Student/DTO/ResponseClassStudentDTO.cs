@@ -1,4 +1,6 @@
-﻿namespace backend_proyecto.Models.DTOs
+﻿using backend_proyecto.Enums;
+
+namespace backend_proyecto.Models.DTOs
 {
     public class ResponseClassStudentDTO
     {
@@ -13,5 +15,7 @@
         public string Email { get; set; } = null!;
 
         public string ReservationStatus { get; set; } = null!;
+
+        public ReservationOrigin ReservationOrigin { get; set; }
     }
 }

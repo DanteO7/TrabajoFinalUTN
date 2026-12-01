@@ -1,4 +1,5 @@
 using backend_proyecto.Models;
+using backend_proyecto.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -10,6 +11,8 @@ namespace backend_proyecto.Config.EntityConfigurations
         {
             entity.HasKey(r => r.Id);
             entity.Property(r => r.ReservationStatus).IsRequired();
+            entity.Property(r => r.ReservationOrigin)
+                .HasDefaultValue(ReservationOrigin.Unknown);
 
             entity.HasOne(r => r.Tenant)
                   .WithMany()

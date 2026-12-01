@@ -459,6 +459,10 @@
     "studentCount": "{{count}} / {{capacity}} students",
     "empty": "No students are enrolled.",
     "removeStudent": "Remove student",
+    "originStudent": "Reserved by the student",
+    "originProfessor": "Added by the professor",
+    "originTenant": "Added by the owner",
+    "originUnknown": "Origin not recorded",
     "cancel": "Cancel",
     "add": "Add",
     "deleteStudent": "Delete student?",
@@ -481,7 +485,8 @@
   },
   "classCard": {
     "select": "Select class",
-    "deselect": "Deselect class"
+    "deselect": "Deselect class",
+    "hasStudentReservationsTooltip": "Has students who booked on their own"
   },
   "studentPlanCard": {
     "classesPerMonth": "{{count}} classes/month",

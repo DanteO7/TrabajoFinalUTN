@@ -1,4 +1,5 @@
 ﻿using AutoMapper;
+using backend_proyecto.Enums;
 using backend_proyecto.Models;
 using backend_proyecto.Models.DTOs;
 
@@ -82,7 +83,13 @@ namespace backend_proyecto.Config
                 .ForMember(dest => dest.ReservationsCount,
                     opt => opt.MapFrom(src => src.Reservations.Count()))
                 .ForMember(dest => dest.AvailableSpots,
-                    opt => opt.MapFrom(src => src.MaxCapacity - src.Reservations.Count()));
+                    opt => opt.MapFrom(src => src.MaxCapacity - src.Reservations.Count()))
+                .ForMember(dest => dest.HasStudentOriginReservation,
+                    opt => opt.MapFrom(src => src.Reservations.Any(
+                        reservation =>
+                            reservation.ReservationOrigin ==
+                            ReservationOrigin.Student
+                    )));
 
             CreateMap<Reservation, ResponseClassStudentDTO>()
                 .ForMember(d => d.ReservationId,
@@ -96,10 +103,14 @@ namespace backend_proyecto.Config
                 .ForMember(d => d.Email,
                     o => o.MapFrom(s => s.Student.User != null ? s.Student.User.Email : string.Empty))
                 .ForMember(d => d.ReservationStatus,
-                    o => o.MapFrom(s => s.ReservationStatus));
+                    o => o.MapFrom(s => s.ReservationStatus))
+                .ForMember(d => d.ReservationOrigin,
+                    o => o.MapFrom(s => s.ReservationOrigin));
 
             // reservation
-            CreateMap<Reservation, ResponseReservationDTO>();
+            CreateMap<Reservation, ResponseReservationDTO>()
+                .ForMember(d => d.ReservationOrigin,
+                    o => o.MapFrom(s => s.ReservationOrigin));
 
             // tenant
             CreateMap<Tenant, ResponseTenantDTO>();
