@@ -199,7 +199,8 @@
   },
   "reservations": {
     "completed": "Completada",
-    "pending": "Pendiente"
+    "pending": "Pendiente",
+    "absent": "Ausente"
   },
   "tenantDashboard": {
     "news": "Novedades",
@@ -455,11 +456,17 @@
   "classStudentsModal": {
     "templateRemoveSuccess": "Alumno eliminado de la clase modelo",
     "removeSuccess": "Alumno eliminado de la clase",
+    "absentSuccess": "Ausencia registrada correctamente",
     "error": "Ocurrió un error",
     "title": "Alumnos inscriptos",
     "studentCount": "{{count}} / {{capacity}} alumnos",
     "empty": "No hay alumnos inscriptos.",
     "removeStudent": "Quitar alumno",
+    "markAbsent": "Marcar ausente",
+    "markingAbsent": "Registrando...",
+    "absent": "Ausente",
+    "markAbsentTitle": "¿Marcar al alumno como ausente?",
+    "markAbsentConfirmation": "Vas a registrar la ausencia de {{name}} en la clase del {{day}} de {{startTime}} a {{endTime}}.",
     "originStudent": "Reservado por el alumno",
     "originProfessor": "Agregado por el profesor",
     "originTenant": "Agregado por el dueño",
@@ -1251,6 +1258,9 @@
     "summary": "Resumen",
     "activeStudents": "Alumnos activos",
     "periodReservations": "Reservas del período",
+    "absentReservations": "Ausencias registradas",
+    "recordedAbsencePercentage": "Porcentaje de ausencias registradas",
+    "recordedAbsencePercentageDescription": "Sobre reservas de clases cuyo horario de inicio ya pasó.",
     "averageOccupancy": "Ocupación promedio",
     "recordedRevenue": "Ingresos registrados",
     "classesAndAttendance": "Clases y asistencia",
@@ -1323,12 +1333,16 @@
   "reservationUi": {
     "emptyTitle": "No hay reservas",
     "emptyDescription": "Cuando reserves una clase aparecerá acá.",
+    "absentEmptyTitle": "No tenés ausencias registradas",
+    "absentEmptyDescription": "Las clases en las que te marquen ausente aparecerán acá.",
     "filters": {
       "all": "Todas",
       "pending": "Pendientes",
-      "completed": "Completadas"
+      "completed": "Completadas",
+      "absent": "Ausentes"
     },
     "status": "Estado",
+    "business": "Negocio",
     "date": "Fecha",
     "schedule": "Horario",
     "activity": "Actividad",

@@ -199,7 +199,8 @@
   },
   "reservations": {
     "completed": "Completed",
-    "pending": "Pending"
+    "pending": "Pending",
+    "absent": "Absent"
   },
   "tenantDashboard": {
     "news": "News",
@@ -455,11 +456,17 @@
   "classStudentsModal": {
     "templateRemoveSuccess": "Student removed from the class template",
     "removeSuccess": "Student removed from the class",
+    "absentSuccess": "Absence recorded successfully",
     "error": "An error occurred",
     "title": "Enrolled students",
     "studentCount": "{{count}} / {{capacity}} students",
     "empty": "No students are enrolled.",
     "removeStudent": "Remove student",
+    "markAbsent": "Mark absent",
+    "markingAbsent": "Recording...",
+    "absent": "Absent",
+    "markAbsentTitle": "Mark this student absent?",
+    "markAbsentConfirmation": "You are about to record {{name}} as absent from the class on {{day}} from {{startTime}} to {{endTime}}.",
     "originStudent": "Reserved by the student",
     "originProfessor": "Added by the professor",
     "originTenant": "Added by the owner",
@@ -1251,6 +1258,9 @@
     "summary": "Summary",
     "activeStudents": "Active students",
     "periodReservations": "Reservations in period",
+    "absentReservations": "Recorded absences",
+    "recordedAbsencePercentage": "Percentage of recorded absences",
+    "recordedAbsencePercentageDescription": "Of reservations for classes whose start time has passed.",
     "averageOccupancy": "Average occupancy",
     "recordedRevenue": "Recorded revenue",
     "classesAndAttendance": "Classes and attendance",
@@ -1323,12 +1333,16 @@
   "reservationUi": {
     "emptyTitle": "No reservations",
     "emptyDescription": "Your reservations will appear here.",
+    "absentEmptyTitle": "No absences recorded",
+    "absentEmptyDescription": "Classes where you are marked absent will appear here.",
     "filters": {
       "all": "All",
       "pending": "Pending",
-      "completed": "Completed"
+      "completed": "Completed",
+      "absent": "Absent"
     },
     "status": "Status",
+    "business": "Business",
     "date": "Date",
     "schedule": "Schedule",
     "activity": "Activity",

@@ -65,11 +65,21 @@ namespace backend_proyecto.Services
             {
                 ReservationStatus.PENDING,
                 ReservationStatus.CONFIRMED,
-                ReservationStatus.COMPLETED
+                ReservationStatus.COMPLETED,
+                ReservationStatus.ABSENT
             };
 
             var reservationCount = await reservations
                 .CountAsync(r => validReservationStatuses.Contains(r.ReservationStatus));
+            var now = TimeHelper.Now();
+            var today = DateOnly.FromDateTime(now);
+            var currentTime = TimeOnly.FromDateTime(now);
+            var startedReservations = reservations.Where(r =>
+                r.Class.Date < today ||
+                (r.Class.Date == today && r.Class.StartTime <= currentTime));
+            var absentReservations = await startedReservations.CountAsync(r =>
+                r.ReservationStatus == ReservationStatus.ABSENT);
+            var startedReservationCount = await startedReservations.CountAsync();
 
             var payments = GetRecordedPayments(tenantId, range);
             var revenue = await payments.SumAsync(p => (decimal?)p.Amount) ?? 0m;
@@ -82,6 +92,12 @@ namespace backend_proyecto.Services
                 Period = period,
                 ActiveStudents = activeStudents,
                 Reservations = reservationCount,
+                AbsentReservations = absentReservations,
+                RecordedAbsencePercentage = startedReservationCount == 0
+                    ? 0
+                    : decimal.Round(
+                        absentReservations * 100m / startedReservationCount,
+                        2),
                 AverageOccupancyPercentage = null,
                 OccupancyUnavailableReason = DeliveryTrackingUnavailableReasonCode,
                 RecordedRevenue = decimal.Round(revenue, 2)

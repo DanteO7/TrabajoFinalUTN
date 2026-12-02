@@ -1,10 +1,14 @@
-import { Info, Trash2 } from "lucide-react";
+import { Info, Trash2, UserX } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 export default function ClassStudentCard({
   student,
   onDelete,
+  onMarkAbsent,
   isPending,
+  classStarted = false,
+  canMarkAbsent = false,
+  isAbsent = false,
   isTemplate = false,
 }) {
   const { t } = useTranslation();
@@ -25,7 +29,9 @@ export default function ClassStudentCard({
   return (
     <div
       className={`flex items-center justify-between rounded-lg border p-4 ${
-        isStudentOrigin
+        isAbsent
+          ? "bg-red-50 border-red-400"
+          : isStudentOrigin
           ? "bg-blue-50 border-blue-400"
           : "bg-[#f4f0f5] border-gray-400"
       }`}
@@ -40,6 +46,11 @@ export default function ClassStudentCard({
         {!isTemplate && (
           <p className="text-[13px] text-gray-500">{student.email}</p>
         )}
+        {isAbsent && (
+          <p className="mt-1 text-sm font-semibold text-red-700">
+            {t("classStudentsModal.absent")}
+          </p>
+        )}
       </div>
 
       <div className="flex items-center gap-3">
@@ -53,14 +64,30 @@ export default function ClassStudentCard({
             <Info size={16} />
           </span>
         )}
-        <button
-          onClick={onDelete}
-          disabled={isPending}
-          aria-label={t("classStudentsModal.removeStudent")}
-          className="text-red-600 hover:text-red-800 transition cursor-pointer disabled:opacity-50"
-        >
-          <Trash2 size={20} />
-        </button>
+        {!isTemplate && classStarted && !isAbsent ? (
+          canMarkAbsent && (
+            <button
+              onClick={onMarkAbsent}
+              disabled={isPending}
+              aria-label={t("classStudentsModal.markAbsent")}
+              title={t("classStudentsModal.markAbsent")}
+              className="text-red-600 hover:text-red-800 transition cursor-pointer disabled:opacity-50"
+            >
+              <UserX size={20} />
+            </button>
+          )
+        ) : (
+          !isAbsent && (
+            <button
+              onClick={onDelete}
+              disabled={isPending}
+              aria-label={t("classStudentsModal.removeStudent")}
+              className="text-red-600 hover:text-red-800 transition cursor-pointer disabled:opacity-50"
+            >
+              <Trash2 size={20} />
+            </button>
+          )
+        )}
       </div>
     </div>
   );

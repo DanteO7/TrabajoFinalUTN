@@ -141,6 +141,55 @@ namespace backend_proyecto.Controllers
             }
         }
 
+        [HttpGet("my-absences")]
+        [Authorize]
+        [ProducesResponseType(typeof(List<ResponseReservationDTO>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(HttpMessage), StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(HttpMessage), StatusCodes.Status500InternalServerError)]
+        public async Task<ActionResult<List<ResponseReservationDTO>>> GetMyAbsences()
+        {
+            try
+            {
+                return Ok(await _reservationServices.GetMyAbsences());
+            }
+            catch (HttpResponseError ex)
+            {
+                return StatusCode((int)ex.StatusCode, new { message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode((int)HttpStatusCode.InternalServerError, new { message = ex.Message });
+            }
+        }
+
+        [HttpPatch("class/{classId}/{reservationId}/absent")]
+        [Authorize]
+        [ProducesResponseType(typeof(ResponseReservationDTO), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(HttpMessage), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(HttpMessage), StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(HttpMessage), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(HttpMessage), StatusCodes.Status500InternalServerError)]
+        public async Task<ActionResult<ResponseReservationDTO>> MarkAbsent(
+            int classId,
+            int reservationId)
+        {
+            try
+            {
+                return Ok(await _reservationServices.MarkAbsent(
+                    classId,
+                    reservationId
+                ));
+            }
+            catch (HttpResponseError ex)
+            {
+                return StatusCode((int)ex.StatusCode, new { message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode((int)HttpStatusCode.InternalServerError, new { message = ex.Message });
+            }
+        }
+
         [HttpDelete("{id}")]
         [Authorize]
         [ProducesResponseType(typeof(void), StatusCodes.Status200OK)]

@@ -5,6 +5,7 @@ import { getLocale } from "../../utils/formatting";
 export default function ReservationCard({ reservation, onClick }) {
   const { t } = useTranslation();
   const completed = reservation.reservationStatus === "Completed";
+  const absent = reservation.reservationStatus === "Absent";
   const formatDateWithDay = (dateString) => {
     const [year, month, day] = dateString.split("T")[0].split("-");
     const date = new Date(year, month - 1, day);
@@ -29,6 +30,11 @@ export default function ReservationCard({ reservation, onClick }) {
             {reservation.class.professor.user.name}{" "}
             {reservation.class.professor.user.surname}
           </p>
+          {reservation.tenant?.name && (
+            <p className="text-sm text-gray-500 mt-1">
+              {reservation.tenant.name}
+            </p>
+          )}
         </div>
       </div>
 
@@ -47,12 +53,18 @@ export default function ReservationCard({ reservation, onClick }) {
         </div>
         <span
           className={`rounded-full px-3 py-1 text-sm ${
-            reservation.reservationStatus === "Completed"
+            absent
+              ? "bg-red-100 text-red-700"
+              : reservation.reservationStatus === "Completed"
               ? "bg-green-100 text-green-700"
               : "bg-yellow-100 text-yellow-700"
           }`}
         >
-          {completed ? t("reservations.completed") : t("reservations.pending")}
+          {absent
+            ? t("reservations.absent")
+            : completed
+              ? t("reservations.completed")
+              : t("reservations.pending")}
         </span>
       </div>
     </div>

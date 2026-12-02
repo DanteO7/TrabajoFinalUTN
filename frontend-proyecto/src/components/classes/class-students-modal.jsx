@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 
 import Modal from "../modals/modal";
 import Loading from "../loading";
@@ -7,8 +8,10 @@ import ErrorModal from "../modals/error-modal";
 import SuccessModal from "../modals/success-modal";
 
 import { getStudentsByClass } from "../../services/class";
-import { deleteReservation } from "../../services/reservation";
-import { useState } from "react";
+import {
+  deleteReservation,
+  markReservationAbsent,
+} from "../../services/reservation";
 import ConfirmModal from "../modals/confirm-modal";
 import ClassStudentCard from "./class-student-card";
 import AddStudentToClassModal from "./add-student-to-class-modal";
@@ -20,6 +23,32 @@ import {
 } from "../../services/class-template";
 import { useTranslation } from "react-i18next";
 import { formatNumber } from "../../utils/formatting";
+import { useHasPermission, useTenantStore } from "../../store/tenant-store";
+
+const argentinaDateTimeFormatter = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Argentina/Buenos_Aires",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hourCycle: "h23",
+});
+const isClassStarted = (date, startTime, timestamp) => {
+  const argentinaNowParts = argentinaDateTimeFormatter.formatToParts(
+    new Date(timestamp),
+  );
+  const nowParts = Object.fromEntries(
+    argentinaNowParts
+      .filter((part) => part.type !== "literal")
+      .map(({ type, value }) => [type, value]),
+  );
+  const argentinaNow = `${nowParts.year}-${nowParts.month}-${nowParts.day}T${nowParts.hour}:${nowParts.minute}:${nowParts.second}`;
+  const normalizedStartTime = startTime.length === 5 ? `${startTime}:00` : startTime.slice(0, 8);
+
+  return `${date.split("T")[0]}T${normalizedStartTime}` <= argentinaNow;
+};
 
 export default function ClassStudentsModal({
   currentClass,
@@ -35,6 +64,17 @@ export default function ClassStudentsModal({
   const { t } = useTranslation();
   const classId = currentClass.id;
   const queryClient = useQueryClient();
+  const canChangeReservationStatus = useHasPermission(
+    tenantId,
+    "RESERVATION_CHANGE_STATUS",
+  );
+  const roles = useTenantStore(
+    (state) => state.userPermissionsInTenant[tenantId]?.roles,
+  );
+  const canMarkAbsent =
+    canChangeReservationStatus &&
+    (roles?.includes("Tenant") || roles?.includes("Professor"));
+  const [currentTime, setCurrentTime] = useState(null);
 
   const [backendError, setBackendError] = useState();
   const [errorModal, setErrorModal] = useState(false);
@@ -43,7 +83,28 @@ export default function ClassStudentsModal({
   const [successModal, setSuccessModal] = useState(false);
 
   const [reservationToDelete, setReservationToDelete] = useState(null);
+  const [reservationToMarkAbsent, setReservationToMarkAbsent] =
+    useState(null);
   const [openAddStudentModal, setOpenAddStudentModal] = useState(false);
+  const classStarted =
+    !isTemplate &&
+    currentTime !== null &&
+    isClassStarted(currentClass.date, currentClass.startTime, currentTime);
+
+  useEffect(() => {
+    if (isTemplate) return undefined;
+
+    const initialTimeId = window.setTimeout(() => {
+      setCurrentTime(Date.now());
+    }, 0);
+    const intervalId = window.setInterval(() => {
+      setCurrentTime(Date.now());
+    }, 250);
+    return () => {
+      window.clearTimeout(initialTimeId);
+      window.clearInterval(intervalId);
+    };
+  }, [isTemplate]);
 
   const { data: students = [], isLoading } = useQuery({
     queryKey: ["classStudents", classId],
@@ -123,6 +184,47 @@ export default function ClassStudentsModal({
     },
   });
 
+  const markAbsentMutation = useMutation({
+    mutationFn: (student) =>
+      markReservationAbsent(classId, student.reservationId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["classStudents", classId],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["getClasses"],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["getMyAbsences"],
+      });
+
+      setReservationToMarkAbsent(null);
+      setSuccessMessage(t("classStudentsModal.absentSuccess"));
+      setSuccessModal(true);
+
+      setTimeout(() => {
+        setSuccessModal(false);
+      }, 2000);
+    },
+    onError: (error) => {
+      const data = error?.response?.data;
+
+      let msg = t("classStudentsModal.error");
+
+      if (typeof data === "string") {
+        msg = data;
+      } else if (data?.errors) {
+        msg = Object.values(data.errors).flat().join(" - ");
+      } else if (data?.message) {
+        msg = data.message;
+      }
+
+      setReservationToMarkAbsent(null);
+      setBackendError(msg);
+      setErrorModal(true);
+    },
+  });
+
   return (
     <Modal open onClose={close}>
       <button
@@ -163,7 +265,13 @@ export default function ClassStudentsModal({
               currentClass={currentClass}
               formatDateWithDay={formatDateWithDay}
               onDelete={() => setReservationToDelete(student)}
-              isPending={deleteMutation.isPending}
+              onMarkAbsent={() => setReservationToMarkAbsent(student)}
+              classStarted={classStarted}
+              canMarkAbsent={canMarkAbsent}
+              isAbsent={student.reservationStatus === "Absent"}
+              isPending={
+                deleteMutation.isPending || markAbsentMutation.isPending
+              }
               isTemplate={isTemplate}
             />
           ))}
@@ -207,6 +315,22 @@ export default function ClassStudentsModal({
           onConfirm={() => deleteMutation.mutate(reservationToDelete)}
           close={() => setReservationToDelete(null)}
           isPending={deleteMutation.isPending}
+        />
+      )}
+      {reservationToMarkAbsent && (
+        <ConfirmModal
+          title={t("classStudentsModal.markAbsentTitle")}
+          message={t("classStudentsModal.markAbsentConfirmation", {
+            name: `${reservationToMarkAbsent.name} ${reservationToMarkAbsent.surname}`,
+            day: formatDateWithDay(currentClass.date),
+            startTime: currentClass.startTime.slice(0, 5),
+            endTime: currentClass.endTime.slice(0, 5),
+          })}
+          confirmText={t("classStudentsModal.markAbsent")}
+          onConfirm={() => markAbsentMutation.mutate(reservationToMarkAbsent)}
+          close={() => setReservationToMarkAbsent(null)}
+          isPending={markAbsentMutation.isPending}
+          pendingText={t("classStudentsModal.markingAbsent")}
         />
       )}
 

@@ -11,6 +11,14 @@ export const getReservationsByClassId = (classId) =>
 export const getReservationByClassAndStudent = (classId, studentId) =>
   request("get", `/reservations/class/${classId}/student/${studentId}`);
 
+export const getMyAbsences = () => request("get", "/reservations/my-absences");
+
+export const markReservationAbsent = (classId, reservationId) =>
+  request(
+    "patch",
+    `/reservations/class/${classId}/${reservationId}/absent`,
+  );
+
 export const getReservationsByStudentId = (
   studentId,
   month,

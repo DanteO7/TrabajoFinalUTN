@@ -30,6 +30,14 @@ export default function ReservationFilter({ filter, setFilter }) {
       >
         {t("reservationUi.filters.completed")}
       </button>
+      <button
+        onClick={() => setFilter("absent")}
+        className={`cursor-pointer px-4 py-2 rounded-lg border transition ${
+          filter === "absent" ? "bg-[#333] text-white" : ""
+        }`}
+      >
+        {t("reservationUi.filters.absent")}
+      </button>
     </div>
   );
 }

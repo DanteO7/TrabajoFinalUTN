@@ -226,6 +226,17 @@ export default function Statistics({ tenantId }) {
     { title: t("statistics.activeStudents"), value: summary.data?.activeStudents },
     { title: t("statistics.periodReservations"), value: summary.data?.reservations },
     {
+      title: t("statistics.absentReservations"),
+      value: summary.data?.absentReservations,
+    },
+    {
+      title: t("statistics.recordedAbsencePercentage"),
+      value: `${new Intl.NumberFormat(getLocale(), {
+        maximumFractionDigits: 2,
+      }).format(summary.data?.recordedAbsencePercentage ?? 0)}%`,
+      description: t("statistics.recordedAbsencePercentageDescription"),
+    },
+    {
       title: t("statistics.averageOccupancy"),
       value:
         summary.data?.averageOccupancyPercentage == null
@@ -277,6 +288,11 @@ export default function Statistics({ tenantId }) {
                   <p className="mt-2 text-2xl font-bold text-[#fc697b]">
                     {card.value ?? "—"}
                   </p>
+                  {card.description && (
+                    <p className="mt-1 text-xs text-gray-500">
+                      {card.description}
+                    </p>
+                  )}
                 </article>
               ))}
             </div>

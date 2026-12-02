@@ -74,6 +74,7 @@ export default function ReservationModal({ reservation, tenantId, close }) {
   const canCancel =
     reservation.reservationStatus === "Pending" &&
     (isTenantOwner || !deadlinePassed);
+  const isAbsent = reservation.reservationStatus === "Absent";
 
   const formatDateWithDay = (dateString) => {
     const [year, month, day] = dateString.split("T")[0].split("-");
@@ -141,14 +142,18 @@ export default function ReservationModal({ reservation, tenantId, close }) {
 
           <span
             className={`rounded-full px-3 py-1 text-sm ${
-              reservation.reservationStatus === "Completed"
+              isAbsent
+                ? "bg-red-100 text-red-700"
+                : reservation.reservationStatus === "Completed"
                 ? "bg-green-100 text-green-700"
                 : "bg-yellow-100 text-yellow-700"
             }`}
           >
-            {reservation.reservationStatus === "Completed"
-              ? t("reservationUi.filters.completed")
-              : t("reservationUi.filters.pending")}
+            {isAbsent
+              ? t("reservationUi.filters.absent")
+              : reservation.reservationStatus === "Completed"
+                ? t("reservationUi.filters.completed")
+                : t("reservationUi.filters.pending")}
           </span>
         </div>
 
@@ -187,6 +192,15 @@ export default function ReservationModal({ reservation, tenantId, close }) {
             {classItem.professor.user.name} {classItem.professor.user.surname}
           </p>
         </div>
+
+        {reservation.tenant?.name && (
+          <div className="bg-[#f4f0f5] rounded-lg border border-gray-400 shadow-md p-4">
+            <p className="text-sm text-gray-600 mb-1">
+              {t("reservationUi.business")}
+            </p>
+            <p className="font-semibold">{reservation.tenant.name}</p>
+          </div>
+        )}
       </div>
 
       {canCancel && (

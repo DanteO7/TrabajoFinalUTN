@@ -5,6 +5,8 @@ namespace backend_proyecto.Models.DTOs
         public string Period { get; set; } = null!;
         public int ActiveStudents { get; set; }
         public int Reservations { get; set; }
+        public int AbsentReservations { get; set; }
+        public decimal RecordedAbsencePercentage { get; set; }
         public decimal? AverageOccupancyPercentage { get; set; }
         public string? OccupancyUnavailableReason { get; set; }
         public decimal RecordedRevenue { get; set; }

@@ -5,7 +5,10 @@ import MainLayout from "../../layouts/main-layout";
 import { useAuthStore } from "../../store/auth-store";
 import { useHasPermission } from "../../store/tenant-store";
 import { getStudentByUser } from "../../services/student";
-import { getReservationsByStudentId } from "../../services/reservation";
+import {
+  getMyAbsences,
+  getReservationsByStudentId,
+} from "../../services/reservation";
 import ReservationCard from "../../components/reservations/reservation-card";
 import ReservationModal from "../../components/reservations/reservation-modal";
 import ReservationFilter from "../../components/reservations/reservation-filter";
@@ -109,18 +112,31 @@ export default function Reservations({ tenantId }) {
     enabled: !!student && filter === "completed",
   });
 
+  const {
+    data: absentReservations = [],
+    isLoading: isLoadingAbsentReservations,
+  } = useQuery({
+    queryKey: ["getMyAbsences", student?.id],
+    queryFn: getMyAbsences,
+    enabled: !!student && filter === "absent",
+  });
+
   const reservations =
-    filter === "completed"
-      ? completedReservations
-      : filter === "all"
-        ? monthlyAllReservations
-        : allReservations;
+    filter === "absent"
+      ? absentReservations
+      : filter === "completed"
+        ? completedReservations
+        : filter === "all"
+          ? monthlyAllReservations
+          : allReservations;
   const isLoading =
-    filter === "completed"
-      ? isLoadingCompletedReservations
-      : filter === "all"
-        ? isLoadingMonthlyAllReservations
-        : isLoadingAllReservations;
+    filter === "absent"
+      ? isLoadingAbsentReservations
+      : filter === "completed"
+        ? isLoadingCompletedReservations
+        : filter === "all"
+          ? isLoadingMonthlyAllReservations
+          : isLoadingAllReservations;
 
   const filteredReservations = useMemo(() => {
     let data = [...reservations];
@@ -131,6 +147,10 @@ export default function Reservations({ tenantId }) {
 
     if (filter === "completed") {
       data = data.filter((r) => r.reservationStatus === "Completed");
+    }
+
+    if (filter === "absent") {
+      data = data.filter((r) => r.reservationStatus === "Absent");
     }
 
     data.sort((a, b) => {
@@ -213,11 +233,19 @@ export default function Reservations({ tenantId }) {
         ) : filteredReservations.length === 0 ? (
           <div className="mt-20 flex flex-col justify-center items-center gap-4 text-center">
             <h2 className="text-2xl font-semibold">
-              {t("reservationUi.emptyTitle")}
+              {t(
+                filter === "absent"
+                  ? "reservationUi.absentEmptyTitle"
+                  : "reservationUi.emptyTitle",
+              )}
             </h2>
 
             <p className="text-gray-500">
-              {t("reservationUi.emptyDescription")}
+              {t(
+                filter === "absent"
+                  ? "reservationUi.absentEmptyDescription"
+                  : "reservationUi.emptyDescription",
+              )}
             </p>
             <Link href={`/mi-espacio/${tenantId}/clases`}>
               <BlackButton

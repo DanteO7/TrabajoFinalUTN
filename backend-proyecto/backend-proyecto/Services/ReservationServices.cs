@@ -275,6 +275,8 @@ namespace backend_proyecto.Services
                 .Where(r =>
                         r.ReservationStatus !=
                             ReservationStatus.COMPLETED &&
+                        r.ReservationStatus !=
+                            ReservationStatus.ABSENT &&
                         (
                             r.Class.Date < today ||
                             (
@@ -483,6 +485,130 @@ namespace backend_proyecto.Services
             );
         }
 
+        public async Task<List<ResponseReservationDTO>> GetMyAbsences()
+        {
+            await _permissionServices.CheckPermission(
+                Permissions.RESERVATION_READ
+            );
+
+            var tenantId = _currentTenantService.GetRequiredTenantId();
+            var userId = _currentTenantService.GetRequiredUserId();
+            var student = await _studentRepository.GetOneAsync(s =>
+                s.UserId == userId &&
+                s.TenantId == tenantId
+            );
+
+            if (student == null)
+            {
+                return new List<ResponseReservationDTO>();
+            }
+
+            var reservations = await _reservationRepository.Query()
+                .Where(r =>
+                    r.StudentId == student.Id &&
+                    r.TenantId == tenantId &&
+                    r.Class.TenantId == tenantId &&
+                    r.Student.TenantId == tenantId &&
+                    r.ReservationStatus == ReservationStatus.ABSENT
+                )
+                .Include(r => r.Class)
+                    .ThenInclude(c => c.Activity)
+                .Include(r => r.Class)
+                    .ThenInclude(c => c.Professor)
+                        .ThenInclude(p => p.User)
+                .Include(r => r.Student)
+                .Include(r => r.Tenant)
+                .ToListAsync();
+
+            return _mapper.Map<List<ResponseReservationDTO>>(reservations);
+        }
+
+        public async Task<ResponseReservationDTO> MarkAbsent(
+            int classId,
+            int reservationId)
+        {
+            await _permissionServices.CheckPermission(
+                Permissions.RESERVATION_CHANGE_STATUS
+            );
+
+            var tenantId = _currentTenantService.GetRequiredTenantId();
+            var userId = _currentTenantService.GetRequiredUserId();
+            var tenant = await _tenantRepository.GetOneAsync(
+                t => t.Id == tenantId,
+                t => t.Professors
+            );
+
+            if (tenant == null)
+            {
+                throw new HttpResponseError(
+                    HttpStatusCode.NotFound,
+                    "No se encontró el negocio de la reserva"
+                );
+            }
+
+            var isOwner = tenant.OwnerUserId == userId;
+            var isProfessor = tenant.Professors.Any(
+                professor => professor.UserId == userId
+            );
+            if (!isOwner && !isProfessor)
+            {
+                throw new HttpResponseError(
+                    HttpStatusCode.Forbidden,
+                    "Solo el dueño o un profesor autorizado puede registrar ausencias"
+                );
+            }
+
+            var reservation = await _reservationRepository.GetOneAsync(
+                r => r.Id == reservationId && r.ClassId == classId,
+                r => r.Class,
+                r => r.Student
+            );
+
+            if (reservation == null)
+            {
+                throw new HttpResponseError(
+                    HttpStatusCode.NotFound,
+                    $"No se encontró una reserva con el Id = '{reservationId}'"
+                );
+            }
+
+            if (
+                reservation.TenantId != tenantId ||
+                reservation.Class.TenantId != tenantId ||
+                reservation.Student.TenantId != tenantId
+            )
+            {
+                throw new HttpResponseError(
+                    HttpStatusCode.Forbidden,
+                    "No tenés acceso a esta reserva"
+                );
+            }
+
+            if (reservation.ReservationStatus == ReservationStatus.ABSENT)
+            {
+                throw new HttpResponseError(
+                    HttpStatusCode.BadRequest,
+                    "La ausencia de esta reserva ya fue registrada"
+                );
+            }
+
+            var classStart = reservation.Class.Date.ToDateTime(
+                reservation.Class.StartTime
+            );
+            if (classStart > TimeHelper.Now())
+            {
+                throw new HttpResponseError(
+                    HttpStatusCode.BadRequest,
+                    "No se puede registrar una ausencia antes del inicio de la clase"
+                );
+            }
+
+            reservation.ReservationStatus = ReservationStatus.ABSENT;
+            await _reservationRepository.UpdateOneAsync(reservation);
+
+            return _mapper.Map<ResponseReservationDTO>(reservation);
+        }
+
         public async Task DeleteOne(int id)
         {
             await _permissionServices.CheckPermission(
@@ -527,6 +653,14 @@ namespace backend_proyecto.Services
                 throw new HttpResponseError(
                     HttpStatusCode.BadRequest,
                     "No puedes salir de una clase que ya finalizó"
+                );
+            }
+
+            if (reservation.ReservationStatus == ReservationStatus.ABSENT)
+            {
+                throw new HttpResponseError(
+                    HttpStatusCode.BadRequest,
+                    "No se puede eliminar una reserva con ausencia registrada"
                 );
             }
 
