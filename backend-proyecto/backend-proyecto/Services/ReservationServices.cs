@@ -523,7 +523,7 @@ namespace backend_proyecto.Services
             return _mapper.Map<List<ResponseReservationDTO>>(reservations);
         }
 
-        public async Task<ResponseReservationDTO> MarkAbsent(
+        private async Task<Reservation> GetAttendanceReservation(
             int classId,
             int reservationId)
         {
@@ -554,7 +554,7 @@ namespace backend_proyecto.Services
             {
                 throw new HttpResponseError(
                     HttpStatusCode.Forbidden,
-                    "Solo el dueño o un profesor autorizado puede registrar ausencias"
+                    "Solo el dueño o un profesor autorizado puede modificar la asistencia"
                 );
             }
 
@@ -584,6 +584,29 @@ namespace backend_proyecto.Services
                 );
             }
 
+            var classStart = reservation.Class.Date.ToDateTime(
+                reservation.Class.StartTime
+            );
+            if (classStart > TimeHelper.Now())
+            {
+                throw new HttpResponseError(
+                    HttpStatusCode.BadRequest,
+                    "No se puede modificar la asistencia antes del inicio de la clase"
+                );
+            }
+
+            return reservation;
+        }
+
+        public async Task<ResponseReservationDTO> MarkAbsent(
+            int classId,
+            int reservationId)
+        {
+            var reservation = await GetAttendanceReservation(
+                classId,
+                reservationId
+            );
+
             if (reservation.ReservationStatus == ReservationStatus.ABSENT)
             {
                 throw new HttpResponseError(
@@ -592,18 +615,30 @@ namespace backend_proyecto.Services
                 );
             }
 
-            var classStart = reservation.Class.Date.ToDateTime(
-                reservation.Class.StartTime
+            reservation.ReservationStatus = ReservationStatus.ABSENT;
+            await _reservationRepository.UpdateOneAsync(reservation);
+
+            return _mapper.Map<ResponseReservationDTO>(reservation);
+        }
+
+        public async Task<ResponseReservationDTO> MarkPresent(
+            int classId,
+            int reservationId)
+        {
+            var reservation = await GetAttendanceReservation(
+                classId,
+                reservationId
             );
-            if (classStart > TimeHelper.Now())
+
+            if (reservation.ReservationStatus != ReservationStatus.ABSENT)
             {
                 throw new HttpResponseError(
                     HttpStatusCode.BadRequest,
-                    "No se puede registrar una ausencia antes del inicio de la clase"
+                    "Solo se puede corregir una reserva que esté marcada como ausente"
                 );
             }
 
-            reservation.ReservationStatus = ReservationStatus.ABSENT;
+            reservation.ReservationStatus = ReservationStatus.COMPLETED;
             await _reservationRepository.UpdateOneAsync(reservation);
 
             return _mapper.Map<ResponseReservationDTO>(reservation);

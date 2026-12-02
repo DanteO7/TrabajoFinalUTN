@@ -11,6 +11,7 @@ import { getStudentsByClass } from "../../services/class";
 import {
   deleteReservation,
   markReservationAbsent,
+  markReservationPresent,
 } from "../../services/reservation";
 import ConfirmModal from "../modals/confirm-modal";
 import ClassStudentCard from "./class-student-card";
@@ -83,8 +84,7 @@ export default function ClassStudentsModal({
   const [successModal, setSuccessModal] = useState(false);
 
   const [reservationToDelete, setReservationToDelete] = useState(null);
-  const [reservationToMarkAbsent, setReservationToMarkAbsent] =
-    useState(null);
+  const [attendanceChange, setAttendanceChange] = useState(null);
   const [openAddStudentModal, setOpenAddStudentModal] = useState(false);
   const classStarted =
     !isTemplate &&
@@ -184,10 +184,12 @@ export default function ClassStudentsModal({
     },
   });
 
-  const markAbsentMutation = useMutation({
-    mutationFn: (student) =>
-      markReservationAbsent(classId, student.reservationId),
-    onSuccess: () => {
+  const attendanceMutation = useMutation({
+    mutationFn: ({ student, action }) =>
+      action === "present"
+        ? markReservationPresent(classId, student.reservationId)
+        : markReservationAbsent(classId, student.reservationId),
+    onSuccess: (_, { action }) => {
       queryClient.invalidateQueries({
         queryKey: ["classStudents", classId],
       });
@@ -197,9 +199,18 @@ export default function ClassStudentsModal({
       queryClient.invalidateQueries({
         queryKey: ["getMyAbsences"],
       });
+      queryClient.invalidateQueries({
+        queryKey: ["tenantStatistics", tenantId],
+      });
 
-      setReservationToMarkAbsent(null);
-      setSuccessMessage(t("classStudentsModal.absentSuccess"));
+      setAttendanceChange(null);
+      setSuccessMessage(
+        t(
+          action === "present"
+            ? "classStudentsModal.presentSuccess"
+            : "classStudentsModal.absentSuccess",
+        ),
+      );
       setSuccessModal(true);
 
       setTimeout(() => {
@@ -219,7 +230,7 @@ export default function ClassStudentsModal({
         msg = data.message;
       }
 
-      setReservationToMarkAbsent(null);
+      setAttendanceChange(null);
       setBackendError(msg);
       setErrorModal(true);
     },
@@ -265,12 +276,17 @@ export default function ClassStudentsModal({
               currentClass={currentClass}
               formatDateWithDay={formatDateWithDay}
               onDelete={() => setReservationToDelete(student)}
-              onMarkAbsent={() => setReservationToMarkAbsent(student)}
+              onMarkAbsent={() =>
+                setAttendanceChange({ student, action: "absent" })
+              }
+              onMarkPresent={() =>
+                setAttendanceChange({ student, action: "present" })
+              }
               classStarted={classStarted}
               canMarkAbsent={canMarkAbsent}
               isAbsent={student.reservationStatus === "Absent"}
               isPending={
-                deleteMutation.isPending || markAbsentMutation.isPending
+                deleteMutation.isPending || attendanceMutation.isPending
               }
               isTemplate={isTemplate}
             />
@@ -317,20 +333,33 @@ export default function ClassStudentsModal({
           isPending={deleteMutation.isPending}
         />
       )}
-      {reservationToMarkAbsent && (
+      {attendanceChange && (
         <ConfirmModal
-          title={t("classStudentsModal.markAbsentTitle")}
-          message={t("classStudentsModal.markAbsentConfirmation", {
-            name: `${reservationToMarkAbsent.name} ${reservationToMarkAbsent.surname}`,
-            day: formatDateWithDay(currentClass.date),
-            startTime: currentClass.startTime.slice(0, 5),
-            endTime: currentClass.endTime.slice(0, 5),
-          })}
-          confirmText={t("classStudentsModal.markAbsent")}
-          onConfirm={() => markAbsentMutation.mutate(reservationToMarkAbsent)}
-          close={() => setReservationToMarkAbsent(null)}
-          isPending={markAbsentMutation.isPending}
-          pendingText={t("classStudentsModal.markingAbsent")}
+          title={t(
+            attendanceChange.action === "present"
+              ? "classStudentsModal.markPresentTitle"
+              : "classStudentsModal.markAbsentTitle",
+          )}
+          message={t(
+            attendanceChange.action === "present"
+              ? "classStudentsModal.markPresentConfirmation"
+              : "classStudentsModal.markAbsentConfirmation",
+            {
+              name: `${attendanceChange.student.name} ${attendanceChange.student.surname}`,
+              day: formatDateWithDay(currentClass.date),
+              startTime: currentClass.startTime.slice(0, 5),
+              endTime: currentClass.endTime.slice(0, 5),
+            },
+          )}
+          confirmText={t(
+            attendanceChange.action === "present"
+              ? "classStudentsModal.markPresent"
+              : "classStudentsModal.markAbsent",
+          )}
+          onConfirm={() => attendanceMutation.mutate(attendanceChange)}
+          close={() => setAttendanceChange(null)}
+          isPending={attendanceMutation.isPending}
+          pendingText={t("classStudentsModal.updatingAttendance")}
         />
       )}
 

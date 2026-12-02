@@ -190,6 +190,34 @@ namespace backend_proyecto.Controllers
             }
         }
 
+        [HttpPatch("class/{classId}/{reservationId}/present")]
+        [Authorize]
+        [ProducesResponseType(typeof(ResponseReservationDTO), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(HttpMessage), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(HttpMessage), StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(HttpMessage), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(HttpMessage), StatusCodes.Status500InternalServerError)]
+        public async Task<ActionResult<ResponseReservationDTO>> MarkPresent(
+            int classId,
+            int reservationId)
+        {
+            try
+            {
+                return Ok(await _reservationServices.MarkPresent(
+                    classId,
+                    reservationId
+                ));
+            }
+            catch (HttpResponseError ex)
+            {
+                return StatusCode((int)ex.StatusCode, new { message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode((int)HttpStatusCode.InternalServerError, new { message = ex.Message });
+            }
+        }
+
         [HttpDelete("{id}")]
         [Authorize]
         [ProducesResponseType(typeof(void), StatusCodes.Status200OK)]

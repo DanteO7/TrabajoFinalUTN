@@ -1,10 +1,11 @@
-import { Info, Trash2, UserX } from "lucide-react";
+import { Info, Trash2, UserCheck, UserX } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 export default function ClassStudentCard({
   student,
   onDelete,
   onMarkAbsent,
+  onMarkPresent,
   isPending,
   classStarted = false,
   canMarkAbsent = false,
@@ -64,16 +65,28 @@ export default function ClassStudentCard({
             <Info size={16} />
           </span>
         )}
-        {!isTemplate && classStarted && !isAbsent ? (
+        {!isTemplate && classStarted ? (
           canMarkAbsent && (
             <button
-              onClick={onMarkAbsent}
+              onClick={isAbsent ? onMarkPresent : onMarkAbsent}
               disabled={isPending}
-              aria-label={t("classStudentsModal.markAbsent")}
-              title={t("classStudentsModal.markAbsent")}
-              className="text-red-600 hover:text-red-800 transition cursor-pointer disabled:opacity-50"
+              aria-label={t(
+                isAbsent
+                  ? "classStudentsModal.markPresent"
+                  : "classStudentsModal.markAbsent",
+              )}
+              title={t(
+                isAbsent
+                  ? "classStudentsModal.markPresent"
+                  : "classStudentsModal.markAbsent",
+              )}
+              className={`transition cursor-pointer disabled:opacity-50 ${
+                isAbsent
+                  ? "text-green-700 hover:text-green-900"
+                  : "text-red-600 hover:text-red-800"
+              }`}
             >
-              <UserX size={20} />
+              {isAbsent ? <UserCheck size={20} /> : <UserX size={20} />}
             </button>
           )
         ) : (
