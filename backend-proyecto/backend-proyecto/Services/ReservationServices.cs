@@ -489,10 +489,14 @@ namespace backend_proyecto.Services
                 Permissions.RESERVATION_DELETE
             );
 
+            var tenantId = _currentTenantService.GetRequiredTenantId();
+            var userId = _currentTenantService.GetRequiredUserId();
+
             var reservation =
                 await _reservationRepository.GetOneAsync(
                     r => r.Id == id,
-                    r => r.Class
+                    r => r.Class,
+                    r => r.Student
                 );
 
             if (reservation == null)
@@ -500,6 +504,18 @@ namespace backend_proyecto.Services
                 throw new HttpResponseError(
                     HttpStatusCode.NotFound,
                     $"No se encontró una reserva con el Id = '{id}'"
+                );
+            }
+
+            if (
+                reservation.TenantId != tenantId ||
+                reservation.Class.TenantId != tenantId ||
+                reservation.Student.TenantId != tenantId
+            )
+            {
+                throw new HttpResponseError(
+                    HttpStatusCode.Forbidden,
+                    "No tenés acceso a esta reserva"
                 );
             }
 
@@ -517,7 +533,8 @@ namespace backend_proyecto.Services
             var now = TimeHelper.Now();
 
             var tenant = await _tenantRepository.GetOneAsync(
-                t => t.Id == reservation.TenantId
+                t => t.Id == tenantId,
+                t => t.Professors
             );
 
             if (tenant == null)
@@ -528,25 +545,48 @@ namespace backend_proyecto.Services
                 );
             }
 
-            var deadlineMinutes =
-                tenant.CancellationDeadlineMinutes > 0
-                    ? tenant.CancellationDeadlineMinutes
-                    : 20;
+            var isOwner = tenant.OwnerUserId == userId;
+            var isProfessor = tenant.Professors.Any(
+                professor => professor.UserId == userId
+            );
+            var student = await _studentRepository.GetOneAsync(
+                s => s.UserId == userId && s.TenantId == tenantId
+            );
 
-            var classStart =
-                reservation.Class.Date.ToDateTime(
-                    reservation.Class.StartTime
-                );
-
-            if (!CanCancelReservation(
-                now,
-                classStart,
-                deadlineMinutes))
+            if (
+                student != null &&
+                !isProfessor &&
+                reservation.StudentId != student.Id
+            )
             {
                 throw new HttpResponseError(
-                    HttpStatusCode.BadRequest,
-                    $"No podés cancelar una reserva con menos de {deadlineMinutes} minutos de anticipación."
+                    HttpStatusCode.Forbidden,
+                    "Solo podés cancelar tus propias reservas"
                 );
+            }
+
+            if (!isOwner)
+            {
+                var deadlineMinutes =
+                    tenant.CancellationDeadlineMinutes > 0
+                        ? tenant.CancellationDeadlineMinutes
+                        : 20;
+
+                var classStart =
+                    reservation.Class.Date.ToDateTime(
+                        reservation.Class.StartTime
+                    );
+
+                if (!CanCancelReservation(
+                    now,
+                    classStart,
+                    deadlineMinutes))
+                {
+                    throw new HttpResponseError(
+                        HttpStatusCode.BadRequest,
+                        $"No podés cancelar una reserva con menos de {deadlineMinutes} minutos de anticipación."
+                    );
+                }
             }
 
             var wasFull =

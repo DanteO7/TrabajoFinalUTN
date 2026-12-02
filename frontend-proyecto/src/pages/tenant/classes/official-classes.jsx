@@ -319,6 +319,7 @@ export default function OfficialClasses({ tenantId }) {
                   <ClassCard
                     key={classItem.id}
                     classItem={classItem}
+                    tenantId={tenantId}
                     isSelected={isSelected}
                     canSelect={canDeleteClass}
                     onToggleSelection={() => toggleClassSelection(classItem.id)}

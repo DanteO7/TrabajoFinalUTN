@@ -173,6 +173,7 @@ export default function ClassesStep({ tenantId, isComplete }) {
                               {classesOfDay.map((template) => (
                                 <ClassCard
                                   key={template.id}
+                                  tenantId={tenantId}
                                   classItem={{
                                     ...template,
                                     activityName:

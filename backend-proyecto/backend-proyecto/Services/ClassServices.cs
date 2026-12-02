@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
 using backend_proyecto.Config;
+using backend_proyecto.Enums;
 using backend_proyecto.Models;
 using backend_proyecto.Models.DTOs;
 using backend_proyecto.Repositories;
@@ -67,10 +68,70 @@ namespace backend_proyecto.Services
                 .Include(c => c.Activity)
                 .Include(c => c.Professor)
                     .ThenInclude(p => p.User)
-                .Include(c => c.Reservations)
                 .ToListAsync();
 
-            return _mapper.Map<List<ResponseClassDTO>>(classes);
+            var canViewStudentOriginReservation =
+                tenant.OwnerUserId == userId ||
+                tenant.Professors.Any(p => p.UserId == userId);
+            var currentStudentId = canViewStudentOriginReservation
+                ? null
+                : tenant.Students
+                    .Where(student => student.UserId == userId)
+                    .Select(student => (int?)student.Id)
+                    .FirstOrDefault();
+            var classIds = classes
+                .Select(classEntity => classEntity.Id)
+                .ToArray();
+            var reservationSummaries = await _reservationRepository.Query()
+                .Where(reservation =>
+                    reservation.TenantId == tenantId &&
+                    classIds.Contains(reservation.ClassId)
+                )
+                .GroupBy(reservation => reservation.ClassId)
+                .Select(group => new
+                {
+                    ClassId = group.Key,
+                    ReservationsCount = group.Count(),
+                    HasStudentOriginReservation = group.Any(reservation =>
+                        reservation.ReservationOrigin ==
+                        ReservationOrigin.Student
+                    ),
+                    IsCurrentStudentEnrolled =
+                        currentStudentId.HasValue &&
+                        group.Any(reservation =>
+                            reservation.StudentId == currentStudentId.Value
+                        )
+                })
+                .ToDictionaryAsync(summary => summary.ClassId);
+
+            var response = classes.Select(classEntity =>
+            {
+                var classDTO = _mapper.Map<ResponseClassDTO>(classEntity);
+
+                if (reservationSummaries.TryGetValue(
+                    classEntity.Id,
+                    out var summary))
+                {
+                    classDTO.ReservationsCount = summary.ReservationsCount;
+                    classDTO.AvailableSpots =
+                        classEntity.MaxCapacity - summary.ReservationsCount;
+                    classDTO.HasStudentOriginReservation =
+                        canViewStudentOriginReservation &&
+                        summary.HasStudentOriginReservation;
+                    classDTO.IsCurrentStudentEnrolled =
+                        currentStudentId.HasValue &&
+                        summary.IsCurrentStudentEnrolled;
+                }
+                else
+                {
+                    classDTO.ReservationsCount = 0;
+                    classDTO.AvailableSpots = classEntity.MaxCapacity;
+                }
+
+                return classDTO;
+            }).ToList();
+
+            return response;
         }
 
         public async Task<bool> HasClasses(int userId)

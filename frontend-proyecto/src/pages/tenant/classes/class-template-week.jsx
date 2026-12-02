@@ -439,6 +439,7 @@ export default function ClassTemplateWeek({ tenantId }) {
                               <ClassCard
                                 key={classTemplate.id}
                                 classItem={classTemplate}
+                                tenantId={tenantId}
                                 isSelected={isSelected}
                                 canSelect={canDeleteClass}
                                 onToggleSelection={() =>

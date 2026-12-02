@@ -12,9 +12,16 @@ import { deleteReservation } from "../../services/reservation";
 import ConfirmModal from "../modals/confirm-modal";
 import RedButton from "../buttons/red-button";
 import { getTenantById } from "../../services/tenant";
+import { useAuthStore } from "../../store/auth-store";
+import {
+  getCancellationDeadlineMinutes,
+  getClassStartTimestamp,
+  isCancellationDeadlineReached,
+} from "../../utils/reservation-time";
 
 export default function ReservationModal({ reservation, tenantId, close }) {
   const { t } = useTranslation();
+  const { user } = useAuthStore();
   const queryClient = useQueryClient();
 
   const [backendError, setBackendError] = useState();
@@ -32,25 +39,28 @@ export default function ReservationModal({ reservation, tenantId, close }) {
     queryFn: () => getTenantById(tenantId),
   });
 
-  const deadlineMinutes =
-    tenant?.cancellationDeadlineMinutes > 0
-      ? tenant.cancellationDeadlineMinutes
-      : 20;
+  const isTenantOwner =
+    Number(tenant?.ownerUserId) === Number(user?.id);
 
-  const classDate = classItem.date?.slice(0, 10);
-  const classStart = new Date(
-    `${classDate}T${classItem.startTime?.slice(0, 8) || "00:00:00"}`,
+  const deadlineMinutes = getCancellationDeadlineMinutes(
+    tenant?.cancellationDeadlineMinutes,
   );
-  const classStartTime = classStart.getTime();
+
+  const classStartTime = getClassStartTimestamp(
+    classItem.date,
+    classItem.startTime,
+  );
   const [deadlinePassed, setDeadlinePassed] = useState(false);
 
   useEffect(() => {
     const updateDeadlineState = () => {
       const now = new Date();
       setDeadlinePassed(
-        Number.isNaN(classStartTime) ||
-          now.getTime() >=
-            classStartTime - deadlineMinutes * 60 * 1000,
+        isCancellationDeadlineReached(
+          classStartTime,
+          deadlineMinutes,
+          now.getTime(),
+        ),
       );
     };
 
@@ -62,7 +72,8 @@ export default function ReservationModal({ reservation, tenantId, close }) {
     };
   }, [classStartTime, deadlineMinutes]);
   const canCancel =
-    reservation.reservationStatus === "Pending" && !deadlinePassed;
+    reservation.reservationStatus === "Pending" &&
+    (isTenantOwner || !deadlinePassed);
 
   const formatDateWithDay = (dateString) => {
     const [year, month, day] = dateString.split("T")[0].split("-");

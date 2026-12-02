@@ -16,5 +16,6 @@
         public int ReservationsCount { get; set; }
         public int AvailableSpots { get; set; }
         public bool HasStudentOriginReservation { get; set; }
+        public bool IsCurrentStudentEnrolled { get; set; }
     }
 }

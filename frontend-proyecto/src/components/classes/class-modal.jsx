@@ -1,5 +1,5 @@
 import { X, Pencil, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Modal from "../modals/modal";
@@ -20,8 +20,9 @@ import {
   updateClassTemplateSchema,
 } from "../../schema/class-schema";
 import { useAuthStore } from "../../store/auth-store";
-import { useHasPermission } from "../../store/tenant-store";
+import { useHasPermission, useTenantStore } from "../../store/tenant-store";
 import { getStudentByUser } from "../../services/student";
+import { getTenantById } from "../../services/tenant";
 import ClassStudentsModal from "./class-students-modal";
 import ConfirmModal from "../modals/confirm-modal";
 import {
@@ -38,6 +39,11 @@ import {
 } from "../../services/class-template";
 import { getLocale, formatNumber } from "../../utils/formatting";
 import { useTranslation } from "react-i18next";
+import {
+  getCancellationDeadlineMinutes,
+  getClassStartTimestamp,
+  isCancellationDeadlineReached,
+} from "../../utils/reservation-time";
 
 export default function ClassModal({
   classItem,
@@ -55,6 +61,12 @@ export default function ClassModal({
   const canReadStudents = useHasPermission(tenantId, "STUDENT_READ");
   const canCreateReservation = useHasPermission(tenantId, "RESERVATION_CREATE");
   const canDeleteReservation = useHasPermission(tenantId, "RESERVATION_DELETE");
+  const roles = useTenantStore(
+    (state) => state.userPermissionsInTenant[tenantId]?.roles,
+  );
+  const isTenantOwner = roles?.includes("Tenant") ?? false;
+  const isProfessor = roles?.includes("Professor") ?? false;
+  const isStudent = roles?.includes("Student") ?? false;
 
   const [editing, setEditing] = useState(false);
   const [currentClass, setCurrentClass] = useState(classItem);
@@ -69,6 +81,36 @@ export default function ClassModal({
     ? false
     : new Date() >=
       new Date(`${currentClass.date.split("T")[0]}T${currentClass.startTime}`);
+
+  const { data: tenant } = useQuery({
+    queryKey: ["tenantById", tenantId],
+    queryFn: () => getTenantById(tenantId),
+    enabled: !isTemplate,
+  });
+  const deadlineMinutes = getCancellationDeadlineMinutes(
+    tenant?.cancellationDeadlineMinutes,
+  );
+  const classStartTime = getClassStartTimestamp(
+    currentClass.date,
+    currentClass.startTime,
+  );
+  const [currentTime, setCurrentTime] = useState(Date.now);
+
+  useEffect(() => {
+    const intervalId = window.setInterval(
+      () => setCurrentTime(Date.now()),
+      30000,
+    );
+    return () => {
+      window.clearInterval(intervalId);
+    };
+  }, []);
+
+  const deadlinePassed = isCancellationDeadlineReached(
+    classStartTime,
+    deadlineMinutes,
+    currentTime,
+  );
 
   const formatDateWithDay = (dateString) => {
     if (isTemplate) {
@@ -149,6 +191,13 @@ export default function ClassModal({
   );
 
   const isReserved = !!currentReservation;
+  const showCancellationDeadlineMessage =
+    !isTemplate &&
+    isStudent &&
+    !isTenantOwner &&
+    !isProfessor &&
+    currentReservation?.reservationStatus === "Pending" &&
+    deadlinePassed;
 
   const deleteMutation = useMutation({
     mutationFn: () =>
@@ -527,23 +576,34 @@ export default function ClassModal({
             )
           ) : canCreateReservation ? (
             <div className="mt-8">
-              {classStarted ? (
-                <WhiteButton text={t("classModal.unavailable")} textSmall />
-              ) : isReserved ? (
+              {isReserved ? (
                 <div>
-                  {canDeleteReservation && (
-                    <RedButton
-                      onClick={() => cancelReservationMutation.mutate()}
-                      disabled={cancelReservationMutation.isPending}
-                      text={
-                        cancelReservationMutation.isPending
-                          ? t("classModal.leaving")
-                          : t("classModal.leaveClass")
-                      }
-                      textSmall={true}
-                    />
-                  )}
+                  {showCancellationDeadlineMessage &&
+                  canDeleteReservation ? (
+                      <p className="rounded-lg border border-gray-400 bg-[#f4f0f5] p-4 text-sm text-gray-600">
+                        {t("classModal.cancellationDeadlineReached", {
+                          minutes: deadlineMinutes,
+                        })}
+                      </p>
+                    ) : classStarted ? (
+                      <WhiteButton text={t("classModal.unavailable")} textSmall />
+                    ) : (
+                      canDeleteReservation && (
+                        <RedButton
+                          onClick={() => cancelReservationMutation.mutate()}
+                          disabled={cancelReservationMutation.isPending}
+                          text={
+                            cancelReservationMutation.isPending
+                              ? t("classModal.leaving")
+                              : t("classModal.leaveClass")
+                          }
+                          textSmall={true}
+                        />
+                      )
+                    )}
                 </div>
+              ) : classStarted ? (
+                <WhiteButton text={t("classModal.unavailable")} textSmall />
               ) : isInWaitlist ? (
                 <RedButton
                   text={

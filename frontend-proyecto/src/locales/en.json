@@ -434,12 +434,13 @@
     "edit": "Edit",
     "leaving": "Leaving...",
     "leaveClass": "Leave class",
+    "cancellationDeadlineReached": "You can't leave this class: at least {{minutes}} minutes' notice is required.",
     "leaveWaitlist": "Leave waitlist",
     "adding": "Adding...",
     "joinWaitlist": "Join waitlist",
     "cancel": "Cancel",
     "processing": "Processing...",
-    "joinClass": "Join class",
+    "joinClass": "Join",
     "editTitle": "Edit class",
     "selectActivity": "Select an activity",
     "selectProfessor": "Select a teacher",
@@ -486,7 +487,8 @@
   "classCard": {
     "select": "Select class",
     "deselect": "Deselect class",
-    "hasStudentReservationsTooltip": "Has students who booked on their own"
+    "hasStudentReservationsTooltip": "Has students who booked on their own",
+    "currentStudentEnrolledTooltip": "You're enrolled in this class"
   },
   "studentPlanCard": {
     "classesPerMonth": "{{count}} classes/month",
