@@ -103,11 +103,7 @@ export default function ProfessorPermissionsModal({
     () =>
       permissions.filter(
         (permission) =>
-          ![
-            "RESERVATION_CHANGE_STATUS",
-            "GROUP_READ",
-            "STUDENT_CREATE",
-          ].includes(permission.name),
+          !["GROUP_READ", "STUDENT_CREATE"].includes(permission.name),
       ),
     [permissions],
   );
@@ -182,9 +178,7 @@ export default function ProfessorPermissionsModal({
         ) : (
           <>
             {configurablePermissions.length === 0 ? (
-              <p className="text-gray-600">
-                {t("professorPermissions.empty")}
-              </p>
+              <p className="text-gray-600">{t("professorPermissions.empty")}</p>
             ) : (
               <div className="flex flex-col gap-5 max-h-[55dvh] overflow-y-auto pr-1">
                 {groupedPermissions.map(([section, sectionPermissions]) => (
@@ -194,7 +188,9 @@ export default function ProfessorPermissionsModal({
                     </h3>
                     {sectionPermissions.map((permission) => {
                       const [resourcePrefix, action] =
-                        permission.name.split(/_(?=[^_]+$)/);
+                        permission.name === "RESERVATION_CHANGE_STATUS"
+                          ? ["RESERVATION", "CHANGE_STATUS"]
+                          : permission.name.split(/_(?=[^_]+$)/);
                       const resourceKey =
                         resourcePrefix === "STUDENT_PLAN"
                           ? "studentPlans"
@@ -212,16 +208,27 @@ export default function ProfessorPermissionsModal({
                               ROUTINE: "routines",
                               INVITATION: "invitations",
                             }[resourcePrefix];
-                      const label = resourceKey
-                        ? `${t(`professorPermissions.actions.${action.toLowerCase()}`)} ${t(`professorPermissions.resources.${resourceKey}`)}`
-                        : permission.name.replaceAll("_", " ");
-                      const description = resourceKey
-                        ? t(`professorPermissions.descriptions.${action.toLowerCase()}`, {
-                            resource: t(
-                              `professorPermissions.resources.${resourceKey}`,
-                            ),
-                          })
-                        : t("professorPermissions.defaultLabel");
+                      const label =
+                        permission.name === "RESERVATION_CHANGE_STATUS"
+                          ? t("professorPermissions.changeAttendanceStatus")
+                          : resourceKey
+                            ? `${t(`professorPermissions.actions.${action.toLowerCase()}`)} ${t(`professorPermissions.resources.${resourceKey}`)}`
+                            : permission.name.replaceAll("_", " ");
+                      const description =
+                        permission.name === "RESERVATION_CHANGE_STATUS"
+                          ? t(
+                              "professorPermissions.changeAttendanceStatusDescription",
+                            )
+                          : resourceKey
+                            ? t(
+                                `professorPermissions.descriptions.${action.toLowerCase()}`,
+                                {
+                                  resource: t(
+                                    `professorPermissions.resources.${resourceKey}`,
+                                  ),
+                                },
+                              )
+                            : t("professorPermissions.defaultLabel");
                       const isRequiredPermission =
                         permission.name === "TENANT_READ";
 

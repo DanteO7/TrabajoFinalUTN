@@ -827,7 +827,9 @@
       "create": "Add {{resource}}.",
       "update": "Modify {{resource}}.",
       "delete": "Delete {{resource}}."
-    }
+    },
+    "changeAttendanceStatus": "Manage attendance statuses",
+    "changeAttendanceStatusDescription": "Allows marking students as absent or present."
   },
   "tenantOnboarding": {
     "stepWelcome": "Welcome to TurnoFácil",

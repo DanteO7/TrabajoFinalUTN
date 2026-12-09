@@ -46,7 +46,8 @@ const isClassStarted = (date, startTime, timestamp) => {
       .map(({ type, value }) => [type, value]),
   );
   const argentinaNow = `${nowParts.year}-${nowParts.month}-${nowParts.day}T${nowParts.hour}:${nowParts.minute}:${nowParts.second}`;
-  const normalizedStartTime = startTime.length === 5 ? `${startTime}:00` : startTime.slice(0, 8);
+  const normalizedStartTime =
+    startTime.length === 5 ? `${startTime}:00` : startTime.slice(0, 8);
 
   return `${date.split("T")[0]}T${normalizedStartTime}` <= argentinaNow;
 };
